@@ -116,7 +116,7 @@
   @media (max-width:480px){
     th,td{padding:9px 5px;font-size:.86rem}
     #rankBox th,#rankBox td{padding:9px 3px}
-    #rankBox thead th{font-size:.62rem;letter-spacing:0}
+    #rankBox thead th{font-size:.62rem;letter-spacing:0;white-space:normal;line-height:1.25}
     #rankBox .rank{width:2em}
     .tag{padding:5px 8px;font-size:.76rem}
     .info{grid-template-columns:1fr;gap:2px 0}
@@ -128,7 +128,7 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>#ウィンターレーザータグ会2026<small>4チーム総当たり</small></h1>
+    <h1>#ウィンターレーザータグ会2026</h1>
     <div class="hero" aria-hidden="true"><span class="pic h" style="--c:var(--cyan)" aria-hidden="true"><i style="--m:url(img/p-aim.png)"></i></span><span class="beam"></span><span class="pic h flip" style="--c:var(--pink)" aria-hidden="true"><i style="--m:url(img/p-cover.png)"></i></span></div>
     <div class="count" id="count"></div>
     <div class="banner" id="banner"></div>
@@ -148,7 +148,7 @@
       <dt>日時</dt><dd><span class="big">2026年12月13日(日) 15:00〜19:00</span><br>15:00に入場、19:00には完全退出です</dd>
       <dt>場所</dt><dd><span class="big">ブレイブポイント台場店</span>（貸切）<br><a href="https://www.google.com/maps/search/?api=1&query=%E3%83%96%E3%83%AC%E3%82%A4%E3%83%96%E3%83%9D%E3%82%A4%E3%83%B3%E3%83%88%E5%8F%B0%E5%A0%B4%E5%BA%97" target="_blank" rel="noopener">地図をひらく</a></dd>
       <dt>参加費</dt><dd>8,900円</dd>
-      <dt>打ち上げっ</dt><dd><span class="pic inl" style="--c:var(--amber)" aria-hidden="true"><i style="--m:url(img/i-kanpai.svg)"></i></span>19:30〜 笑笑 お台場海浜公園駅前店（台場フロンティアビル2F）<br>料理8品＋3時間飲み放題のコース 4,000円</dd>
+      <dt>打ち上げっ</dt><dd><span class="pic inl" style="--c:var(--amber)" aria-hidden="true"><i style="--m:url(img/i-kanpai.svg)"></i></span>19:30〜 <a href="https://tabelog.com/tokyo/A1313/A131306/13073225/" target="_blank" rel="noopener">笑笑 お台場海浜公園駅前店</a>（台場フロンティアビル2F）<br>料理8品＋3時間飲み放題のコース 4,000円</dd>
     </dl>
   </section>
 
@@ -182,9 +182,8 @@
 
   <section class="card" data-tab="time">
     <span class="pic deco" style="--c:var(--lime)" aria-hidden="true"><i style="--m:url(img/p-run.png)"></i></span>
-    <h2>⏱ タイムテーブル</h2>
+    <h2>⏱ タイムテーブル（案）</h2>
     <div class="tblwrap"><table class="tt"><tbody id="ttBox"></tbody></table></div>
-    <p class="note">進み具合で前後します。休憩は対戦のないチームが各自でどうぞ。</p>
   </section>
 
   <section class="card" data-tab="team">
@@ -194,7 +193,7 @@
   </section>
 
   <div class="status" id="status"></div>
-  <div class="foot">スコアは幹事が入力すると、30秒ほどでここに出ます。<br>#ウィンターレーザータグ会2026<br><span class="pic ft" style="--c:var(--amber)" aria-hidden="true"><i style="--m:url(img/p-champagne.png)"></i></span><br><small>イラスト：ICOOON MONO ／ ヒューマンピクトグラム2.0</small></div>
+  <div class="foot">#ウィンターレーザータグ会2026<br><span class="pic ft" style="--c:var(--amber)" aria-hidden="true"><i style="--m:url(img/p-champagne.png)"></i></span><br><small>イラスト：ICOOON MONO ／ ヒューマンピクトグラム2.0</small></div>
 </div>
 
 <script src="config.js"></script>
@@ -206,7 +205,7 @@ var CONFIG = LT;
 function renderRank(d){
   var arr=standings(d,d.matches), any=arr.some(function(x){return x.played>0;}), medals=["🥇","🥈","🥉"];
   var h='<table><thead><tr><th class="rank">#</th><th class="name">チーム</th><th>勝点</th>';
-  d.rules.forEach(function(r){ h+='<th>'+esc(r.name)+'</th>'; });
+  d.rules.forEach(function(r){ h+='<th>'+esc(r.name.replace(/（仮）/,''))+'</th>'; });
   h+='<th>勝-分-負</th></tr></thead><tbody>';
   arr.forEach(function(x,i){
     h+='<tr><td class="rank">'+(any&&i<3&&x.played?'<span class="medal">'+medals[i]+'</span>':(i+1))+'</td><td class="name">'+pill(d,x.sym,true)+'</td><td class="pts">'+x.pts+'</td>';
@@ -269,7 +268,7 @@ function renderPlan(d){
     d.plan.forEach(function(p,i){ var m=/^(\d{1,2}):(\d{2})$/.exec(p.time); if(m&&now>=new Date(day+"T"+("0"+m[1]).slice(-2)+":"+m[2]+":00+09:00")) cur=i; });
   }
   document.getElementById("ttBox").innerHTML=d.plan.map(function(p,i){
-    var sec=d.rules.some(function(r){return p.what.indexOf(r.name)===0&&p.what.indexOf("説明")<0;});
+    var sec=/^対戦/.test(p.what);
     return '<tr class="'+(sec?'sec ':'')+(i===cur?'now':'')+'"><td class="t">'+esc(p.time)+'</td><td>'+esc(p.what)+(p.memo?'<div class="memo">'+esc(p.memo)+'</div>':'')+'</td></tr>';
   }).join("");
 }
