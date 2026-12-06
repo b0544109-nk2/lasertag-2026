@@ -187,3 +187,18 @@ function flushPending(log){
   writeJ(LT_PENDING,q);
 }
 function clearLocal(){ try{ localStorage.removeItem(LT_PENDING); }catch(e){} }
+
+/* ---------- チームの表示用（2026/12/6 確定時点） ----------
+   COUNTS = これまでの参加回数。LEADER_OF = 各チームのリーダー（先頭に出す） */
+var COUNTS={"ななつ":5,"ローズハート":5,"ぽて":4,"かざり":3,"なんしぃ":0,"まき島":4,"椿井":2,"キュラ":0,"karinto":0,"はすの":2,"がいがん":3,"ともこ":2,"あき":5,"もり":5,"あのひと":4,"やぶ":4,"ちりあくた":4,"天":4,"まり":4,"よしかな":1,"イクナ":1,"あじ":3,"みんく":0,"みやたここ":0};
+var LEADER_OF={"A":"ななつ","B":"ローズハート","C":"ぽて","D":"かざり"};
+/* メンバーの並び: リーダーが先頭、あとは参加回数の多い順（同じ回数なら元の順）。名簿にない名前は最後 */
+function sortedMembers(t){
+  var names=String(t.members||"").split(/[\n、,，]+/).map(function(x){return x.trim();}).filter(Boolean);
+  var lead=LEADER_OF[t.sym], idx={}; names.forEach(function(n,i){ idx[n]=i; });
+  var rest=names.filter(function(n){return n!==lead;}).sort(function(a,b){
+    var ca=COUNTS[a]==null?-1:COUNTS[a], cb=COUNTS[b]==null?-1:COUNTS[b];
+    return cb-ca||idx[a]-idx[b];
+  });
+  return {lead:names.indexOf(lead)>=0?lead:"", rest:rest};
+}

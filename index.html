@@ -95,6 +95,8 @@
   .win{color:var(--lime)}
   .pending{color:var(--dim);font-size:.8rem;border:1px dashed var(--line);border-radius:8px;padding:2px 9px}
   .members{color:var(--dim);font-size:.86rem;line-height:1.7}
+  .members .lead{color:var(--ink,#fff)}.members .ldr{margin-left:3px;font-size:.68rem;font-weight:800;color:#ffc928}
+  .teamtbl td.tn{width:1%;padding-left:6px}.tnin{width:7.5em;max-width:34vw;background:#0f1630;color:inherit;border:1px solid #27315a;border-radius:8px;padding:6px 8px;font:inherit;font-size:.82rem}
 
   .tt td{white-space:normal;text-align:left}
   .tt td.t{white-space:nowrap;color:var(--cyan);font-weight:800;width:4.2em}
@@ -287,10 +289,23 @@ function renderPlan(d){
     return '<tr class="'+(sec?'sec ':'')+(i===cur?'now':'')+'"><td class="t">'+esc(p.time)+'</td><td>'+esc(p.what)+(p.memo?'<div class="memo">'+esc(p.memo)+'</div>':'')+'</td></tr>';
   }).join("");
 }
+/* 幹事用: URLに ?edit を付けて一度開くと、そのスマホ・パソコンでは「チーム」タブに名前の入力欄が出る（?edit=0 で消える） */
+var EDIT=(function(){ var v=LT_PARAMS.get("edit"); if(v==="0"){ writeJ("lt26.edit",0); return false; } if(v!==null){ writeJ("lt26.edit",1); return true; } return !!readJ("lt26.edit",0); })();
 function renderTeams(d){
-  document.getElementById("teamBox").innerHTML='<table><tbody>'+d.teams.map(function(t){
-    return '<tr><td class="name" style="width:1%">'+pill(d,t.sym,true)+'</td><td class="name members">'+esc(t.members||"チーム分けは後日おしらせ")+'</td></tr>';
+  var ae=document.activeElement; if(ae&&ae.className==="tnin") return;   // 名前を打っている途中は作り直さない
+  document.getElementById("teamBox").innerHTML='<table class="teamtbl"><tbody>'+d.teams.map(function(t){
+    var m=sortedMembers(t);
+    var list=(m.lead?'<b class="lead">'+esc(m.lead)+'</b><span class="ldr">リーダー</span>'+(m.rest.length?'、':''):'')+esc(m.rest.join("、"));
+    if(!m.lead&&!m.rest.length) list="チーム分けは後日おしらせ";
+    var inp=EDIT?'<td class="tn"><input class="tnin" data-s="'+esc(t.sym)+'" maxlength="20" placeholder="チーム名" value="'+esc(t.name||"")+'"></td>':'';
+    return '<tr><td class="name" style="width:1%">'+pill(d,t.sym,true)+'</td><td class="name members">'+list+'</td>'+inp+'</tr>';
   }).join("")+'</tbody></table>';
+  if(EDIT) document.getElementById("teamBox").onchange=function(e){
+    var el=e.target; if(el.className!=="tnin") return;
+    var t=STATE.data.teams.filter(function(x){return x.sym===el.getAttribute("data-s");})[0]; if(!t) return;
+    postEntry("team",t.sym,{name:el.value.trim().slice(0,20),members:t.members||""});
+    setTimeout(load,300);
+  };
 }
 function renderCount(){
   var el=document.getElementById("count"), now=Date.now(), s=new Date(CONFIG.startAt).getTime(), e=new Date(CONFIG.endAt).getTime();
