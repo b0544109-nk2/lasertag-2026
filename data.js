@@ -75,7 +75,7 @@ function writeJ(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){
 
 /* ---------- 組み立て：DEFAULT_ROWS に記録（log）を重ねる ---------- */
 function build(rows, log){
-  var d={ win:3, draw:1, loss:0, rules:[], teams:[], matches:[], plan:[] };
+  var d={ win:3, draw:1, loss:0, rules:[], teams:[], matches:[], plan:[], profiles:{} };
   var fallback=["#35e0ff","#ff4fa3","#b6ff3c","#ffc23c","#a78bfa","#ff8a3c"];
   rows.forEach(function(r){
     var c=r.map(function(x){return (x==null?"":String(x)).trim();}), t=c[0];
@@ -92,13 +92,14 @@ function build(rows, log){
   // 同じ（種類・キー）は時刻 t がいちばん新しい行だけを使う。届いた順は問わない
   var newest={};
   (log||[]).forEach(function(e){
-    if(!e||!e.body||(e.kind!=="score"&&e.kind!=="team")) return;
+    if(!e||!e.body||(e.kind!=="score"&&e.kind!=="team"&&e.kind!=="profile")) return;
     var k=e.kind+"|"+e.key, t=Number(e.body.t)||0;
     if(!newest[k]||t>=newest[k].t) newest[k]={t:t,e:e};
   });
   Object.keys(newest).forEach(function(k){
     var e=newest[k].e, b=e.body;
-    if(e.kind==="team"){
+    if(e.kind==="profile"){ d.profiles[e.key]=String(b.msg||"").replace(/\s+/g," ").trim().slice(0,100); }   // 意気込み（空にすると消える）
+    else if(e.kind==="team"){
       var tm=d.teams.filter(function(x){return x.sym===e.key;})[0];
       if(tm){ if(b.name) tm.name=String(b.name).slice(0,20); if(b.members) tm.members=String(b.members).slice(0,300); }   /* 空の入力は「上書きなし」＝上の初期値（確定したチーム分け）が残る */
     }else{
@@ -202,3 +203,7 @@ function sortedMembers(t){
   });
   return {lead:names.indexOf(lead)>=0?lead:"", rest:rest};
 }
+
+/* 参加者のXアカウント（2026/12/6のイベント知り合いマップより）。名前を押したときのリンク先 */
+var HANDLES={"ななつ":"nanatsu_escape","ローズハート":"erennn211","ぽて":"Puzzle_Pote283","かざり":"fiaba_k","なんしぃ":"Sessan0827","まき島":"1_am_ace","椿井":"hanabusa602","キュラ":"zazazaki27","karinto":"kawaii38724116","はすの":"ati_hasu","がいがん":"gai_gan_","ともこ":"tmkwere","あき":"red_village3","もり":"mori_nazo0215","あのひと":"anohito_nazo","やぶ":"yabusoba_ofuna","ちりあくた":"nazoakuta","天":"tenpaisan","まり":"ymtika","よしかな":"zenzay_suki","イクナ":"yikuna","あじ":"ajiaji_33","みんく":"small_right_ear","みやたここ":"_migimaru","nk2":"nk2DELLa"};
+var ADMIN_NAME="nk2";   /* 幹事。全チームの名前を編集できる */
