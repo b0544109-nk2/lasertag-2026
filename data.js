@@ -135,11 +135,20 @@ function standings(d, matches){
 /* ---------- 読む ---------- */
 var LT_CACHE="lt26.cache."+(LT.sheetId||"local"), LT_PENDING="lt26.pending."+(LT.sheetId||"local");
 async function fetchLog(){
-  var u="https://docs.google.com/spreadsheets/d/"+LT.sheetId+"/gviz/tq?tqx=out:csv&sheet="+encodeURIComponent("記録")+"&_="+Date.now();
-  var res=await fetch(u,{cache:"no-store"});
-  if(!res.ok) throw new Error("HTTP "+res.status);
-  var text=await res.text();
-  if(/^\s*</.test(text)) throw new Error("シートを読めません（共有設定を確認）");
+  /* つながりにくいネットワークでも落ちにくいよう、10秒でみきって、1回だけ間をおいて読み直す */
+  var base="https://docs.google.com/spreadsheets/d/"+LT.sheetId+"/gviz/tq?tqx=out:csv&sheet="+encodeURIComponent("記録"), lastErr, text=null;
+  for(var k=0;k<2&&text==null;k++){
+    var ctl=("AbortController" in window)?new AbortController():null, to=ctl?setTimeout(function(){ ctl.abort(); },10000):0;
+    try{
+      var res=await fetch(base+"&_="+Date.now()+k,{cache:"no-store",signal:ctl?ctl.signal:undefined});
+      if(!res.ok) throw new Error("HTTP "+res.status);
+      var t=await res.text();
+      if(/^\s*</.test(t)) throw new Error("シートを読めません（共有設定を確認）");
+      text=t;
+    }catch(e){ lastErr=e; if(k===0) await new Promise(function(r){ setTimeout(r,1500); }); }
+    finally{ if(to) clearTimeout(to); }
+  }
+  if(text==null) throw lastErr||new Error("読み込めません");
   return parseCSV(text).slice(1).map(function(r){
     var body=null; try{ body=JSON.parse(r[3]||""); }catch(e){}
     if(body&&!body.t){ var t=Date.parse(String(r[0]||"").replace(/\//g,"-")); body.t=isNaN(t)?Date.now():t; }   // 手で足した行は「いま」扱い＝最優先

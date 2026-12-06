@@ -349,7 +349,7 @@ function saveMe(name,msg){
   ME=name; writeJ("lt26.me",name);
   msg=String(msg||"").replace(/\s+/g," ").trim().slice(0,100);
   if(name!=="-"&&msg!==(profiles()[name]||"")) postEntry("profile",name,{msg:msg});
-  hideDlg(); load();
+  hideDlg(); load(true);
 }
 function pickDlg(){
   var names=Object.keys(COUNTS).sort(function(a,b){return a.localeCompare(b,"ja");});
@@ -399,7 +399,7 @@ document.addEventListener("click",function(e){
   else if(act==="tsave"){
     var sym=b.getAttribute("data-s"), t=STATE.data.teams.filter(function(x){return x.sym===sym;})[0], v=document.getElementById("tnIn").value.trim().slice(0,20);
     if(t&&canEditTeam(sym)) postEntry("team",sym,{name:v,members:t.members||""});
-    EDITING=null; load();
+    EDITING=null; load(true);
   }
 });
 function renderTeams(d){
@@ -436,17 +436,26 @@ document.getElementById("maintabs").addEventListener("click",function(e){ var b=
 window.addEventListener("hashchange",function(){ showTab(location.hash.slice(1)); });
 showTab(location.hash.slice(1));
 
-async function load(){
-  var r=await loadData(), banner=document.getElementById("banner");
-  renderAll(r.data);
-  var msg=LT.demo?"これは見本のスコアです":(r.stale?"📡 いま最新を読み込めていません。自動で読み直しています。":"");
-  banner.style.display=msg?"block":"none"; banner.textContent=msg;
-  if(LT.sheetId&&!r.stale) document.getElementById("status").textContent="最終更新 "+new Date().toLocaleTimeString("ja-JP");
+var LOADING=false, FAILS=0, LASTLOAD=0;
+/* 読み込み: 同時に2つ走らせない／3秒以内の再読み込みは見送る（force=trueのときだけ即実行）。
+   「最新を読み込めていません」は、3回つづけて失敗したときだけ出す（1回の失敗でちらつかない） */
+async function load(force){
+  if(LOADING) return;
+  if(force!==true&&Date.now()-LASTLOAD<3000) return;
+  LOADING=true;
+  try{
+    var r=await loadData(), banner=document.getElementById("banner");
+    LASTLOAD=Date.now(); FAILS=r.stale?FAILS+1:0;
+    renderAll(r.data);
+    var msg=LT.demo?"これは見本のスコアです":(FAILS>=3?"📡 いま最新を読み込めていません。自動で読み直しています。":"");
+    if(banner.textContent!==msg||(banner.style.display==="block")!==!!msg){ banner.style.display=msg?"block":"none"; banner.textContent=msg; }
+    if(LT.sheetId&&!r.stale) document.getElementById("status").textContent="最終更新 "+new Date().toLocaleTimeString("ja-JP");
+  }finally{ LOADING=false; }
 }
 load().then(function(){ if(ME===null) pickDlg(); });
 setInterval(load, LT.refreshMs);
 document.addEventListener("visibilitychange",function(){ if(!document.hidden) load(); });
-window.addEventListener("storage",load);
+window.addEventListener("storage",function(){ load(); });
 setInterval(function(){ if(STATE.data){ renderPlan(STATE.data); renderCount(); } }, 20000);
 </script>
 </body>
