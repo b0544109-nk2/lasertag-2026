@@ -101,6 +101,7 @@
   .mname{font:inherit;color:inherit;background:none;border:0;border-bottom:1px dotted var(--dim);padding:0;cursor:pointer}
   .mname.lead{color:#fff;font-weight:800}
   .mname:hover{color:var(--cyan)}
+  .mname.done{font-weight:900;color:#fff}
   .mname.off{border-bottom:0;cursor:default}.mname.off:hover{color:inherit}
   .teamtbl td.tn{width:1%;padding-left:6px}
   .ebtn{font:inherit;font-size:.74rem;color:var(--dim);background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:5px 9px;cursor:pointer;white-space:nowrap}
@@ -432,9 +433,9 @@ document.addEventListener("click",function(e){
 });
 function renderTeams(d){
   if(EDITING&&document.getElementById("tnIn")) return;   // 名前を打っている途中は作り直さない
-  var h='<div class="meline">👤 '+(ME&&ME!=="-"?'あなた：<b>'+esc(ME)+'</b>':'名前を選ぶと意気込みを書けます')+' <button data-act="me">'+(ME&&ME!=="-"?'変更・意気込みを編集':'名前を選ぶ')+'</button></div>';
+  var h='<div class="meline">👤 '+(ME&&ME!=="-"?'あなた：<b>'+esc(ME)+'</b>':'名前を選ぶと意気込みを書けます')+' <button data-act="me">'+(ME&&ME!=="-"?'変更・意気込みを編集':'名前を選ぶ')+'</button>'+(ME===ADMIN_NAME?'<br>意気込み入力ずみ（太字）：'+Object.keys(COUNTS).filter(function(n){return profiles()[n];}).length+' / '+Object.keys(COUNTS).length+'人':'')+'</div>';
   h+='<table class="teamtbl"><tbody>'+d.teams.map(function(t){
-    var m=sortedMembers(t), nameBtn=function(n,c){ return (revealed()||n===ME)?'<button class="mname'+(c||'')+'" data-n="'+esc(n)+'">'+esc(n)+'</button>':'<span class="mname off'+(c||'')+'">'+esc(n)+'</span>'; };
+    var m=sortedMembers(t), nameBtn=function(n,c){ var dn=(ME===ADMIN_NAME&&profiles()[n])?' done':''; c=(c||'')+dn; return (revealed()||n===ME)?'<button class="mname'+c+'" data-n="'+esc(n)+'">'+esc(n)+'</button>':'<span class="mname off'+c+'">'+esc(n)+'</span>'; };
     var list=(m.lead?nameBtn(m.lead,' lead')+'<span class="ldr">リーダー</span>'+(m.rest.length?'、':''):'')+m.rest.map(function(n){return nameBtn(n);}).join("、");
     if(!m.lead&&!m.rest.length) list="チーム分けは後日おしらせ";
     var btn=canEditTeam(t.sym)&&EDITING!==t.sym?'<td class="tn"><button class="ebtn" data-act="tedit" data-s="'+esc(t.sym)+'">✏️ 名前</button></td>':'<td class="tn"></td>';
