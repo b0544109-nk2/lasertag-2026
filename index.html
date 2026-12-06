@@ -101,6 +101,7 @@
   .mname{font:inherit;color:inherit;background:none;border:0;border-bottom:1px dotted var(--dim);padding:0;cursor:pointer}
   .mname.lead{color:#fff;font-weight:800}
   .mname:hover{color:var(--cyan)}
+  .mname.off{border-bottom:0;cursor:default}.mname.off:hover{color:inherit}
   .teamtbl td.tn{width:1%;padding-left:6px}
   .ebtn{font:inherit;font-size:.74rem;color:var(--dim);background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:5px 9px;cursor:pointer;white-space:nowrap}
   .tedit td{background:var(--panel2)}
@@ -130,8 +131,8 @@
     background:repeating-linear-gradient(45deg,rgba(255,255,255,.12) 0 10px,rgba(255,255,255,0) 10px 20px),var(--pc);
     display:grid;grid-template-columns:40% 1fr;grid-template-areas:"av name" "av meta" "say say";gap:8px 10px}
   .bc-lead{position:absolute;top:6px;left:8px;font-size:.62rem;font-weight:900;letter-spacing:.14em;background:#2b1220;color:#f5d27a;border-radius:4px;padding:2px 7px;z-index:2}
-  .bc-av{grid-area:av;align-self:center;position:relative;aspect-ratio:1;background:#f5d27a;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
-  .bc-av .in{position:absolute;inset:5%;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:#fff7e0}
+  .bc-av{grid-area:av;align-self:center;position:relative;aspect-ratio:1;background:#f5d27a;border-radius:50%;overflow:hidden}
+  .bc-av .in{position:absolute;inset:5%;border-radius:50%;overflow:hidden;background:#fff7e0}
   .bc-av .ini{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:2.4rem;font-weight:900;color:var(--pc)}
   .bc-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   .bc-name{grid-area:name;align-self:end;background:#fffdf5;border:3px solid #f5d27a;border-radius:6px;padding:8px 6px;text-align:center;font-weight:900;font-size:1.35rem;line-height:1.25;color:#2b1220;word-break:break-all;box-shadow:0 2px 0 rgba(0,0,0,.25)}
@@ -352,17 +353,17 @@ function saveMe(name,msg){
 }
 function pickDlg(){
   var names=Object.keys(COUNTS).sort(function(a,b){return a.localeCompare(b,"ja");});
-  showDlg('<h3>あなたはだれ？</h3><p class="sub">名前を選ぶと、レーザータグへの意気込みを書けます（みんなに見えるのは当日から）。あとから変えられます。</p><div class="pkgrid">'+
+  showDlg('<h3>あなたはだれ？</h3><p class="sub">名前を選ぶと、レーザータグへの意気込みを書けます（他の人に見えるのは当日から）。あとから変えられます。</p><div class="pkgrid">'+
     names.map(function(n){return '<button class="pk" data-act="pick" data-n="'+esc(n)+'">'+esc(n)+'</button>';}).join("")+
     '<button class="pk" data-act="pick" data-n="'+ADMIN_NAME+'">nk2（幹事）</button></div>'+
     '<div class="btns"><button class="btn" data-act="skip">見るだけにする</button></div>');
 }
 function msgDlg(name){
-  showDlg('<h3>'+esc(name)+'さんの意気込み</h3><p class="sub">レーザータグへの意気込みを、ひとことどうぞ（100文字まで・空でもOK）。事前に入れておけます。みんなに見えるのは当日からです。</p>'+
+  showDlg('<h3>'+esc(name)+'さんの意気込み</h3><p class="sub">レーザータグへの意気込みを、ひとことどうぞ（100文字まで・空でもOK）。事前に入れておけます。他の人に見えるのは当日からです。</p>'+
     '<textarea id="msgIn" rows="3" maxlength="100" placeholder="例：今年こそ優勝します！">'+esc(profiles()[name]||"")+'</textarea>'+
     '<div class="btns"><button class="btn" data-act="back">戻る</button><button class="btn pri" data-act="savemsg" data-n="'+esc(name)+'">保存</button></div>');
 }
-/* 意気込みは事前に入れられるが、みんなに見えるのは当日（12/13 0:00 JST）から。?reveal を付けると確認用にいつでも見える */
+/* 紹介カードは、当日（12/13 0:00 JST）までは本人だけが見られる。意気込みは事前に入れられる。?reveal を付けると確認用にいつでも見える */
 var REVEAL_AT=new Date(CONFIG.startAt.slice(0,10)+"T00:00:00+09:00");
 function revealed(){ return Date.now()>=REVEAL_AT.getTime()||LT_PARAMS.has("reveal"); }
 /* 選手紹介カード（大会配信の出場者紹介のようなカード） */
@@ -372,20 +373,21 @@ function personDlg(name){
   var ini=esc(Array.from(name)[0]||"?"), tn=sym&&d?team(d,sym).name:"";
   var cnt=COUNTS[name]==null?'':(COUNTS[name]===0?'初参加':'参加回数 '+COUNTS[name]+'回');
   var mine=ME===name, show=revealed()||mine;
-  var say=show?(msg?esc(msg):'まだ入っていません'):(msg?'🔒 意気込みは当日に公開！<br><small>（入力ずみ）</small>':'🔒 意気込みは当日に公開！');
+  if(!show) return;   // 当日まで、他の人のカードは出さない（自分のだけ）
+  var say=msg?esc(msg):'まだ入っていません';
   showDlg('<div class="bc" style="--pc:'+col+'">'+(lead?'<span class="bc-lead">LEADER</span>':'')+
     '<div class="bc-av"><div class="in"><span class="ini">'+ini+'</span>'+
       (h?'<img src="https://unavatar.io/twitter/'+encodeURIComponent(h)+'?fallback=false" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">':'')+'</div></div>'+
     '<div class="bc-name">'+esc(name)+'</div>'+
     '<div class="bc-meta">'+(sym?'<span class="tg">TEAM '+esc(sym)+(tn?'｜'+esc(tn):'')+'</span><br>':'')+(cnt?esc(cnt)+'<br>':'')+
       (h?'<a class="xlink" href="https://x.com/'+encodeURIComponent(h)+'" target="_blank" rel="noopener noreferrer">'+XSVG+'@'+esc(h)+'</a>':'')+'</div>'+
-    '<div class="bc-say'+((show&&msg)?'':' none')+'"><span class="lab">意気込み</span>'+say+(mine&&!revealed()?'<br><small style="font-weight:500">※あなたにだけ見えています</small>':'')+'</div></div>'+
+    '<div class="bc-say'+(msg?'':' none')+'"><span class="lab">意気込み</span>'+say+(mine&&!revealed()?'<br><small style="font-weight:500">※あなたにだけ見えています</small>':'')+'</div></div>'+
     '<div class="btns"><button class="btn" data-act="close">とじる</button>'+(mine?'<button class="btn pri" data-act="editmsg" data-n="'+esc(name)+'">意気込みを編集</button>':'')+'</div>');
 }
 document.addEventListener("click",function(e){
   var b=e.target.closest("[data-act],.mname"); if(!b) { if(e.target.id==="ov") hideDlg(); return; }
   var act=b.getAttribute("data-act"), n=b.getAttribute("data-n");
-  if(b.classList.contains("mname")) return personDlg(b.getAttribute("data-n"));
+  if(b.classList.contains("mname")){ var nm=b.getAttribute("data-n"); if(nm) personDlg(nm); return; }
   if(act==="pick") msgDlg(n);
   else if(act==="skip"){ saveMe("-",""); }
   else if(act==="back") pickDlg();
@@ -405,7 +407,7 @@ function renderTeams(d){
   if(EDITING&&document.getElementById("tnIn")) return;   // 名前を打っている途中は作り直さない
   var h='<div class="meline">👤 '+(ME&&ME!=="-"?'あなた：<b>'+esc(ME)+'</b>':'名前を選ぶと意気込みを書けます')+' <button data-act="me">'+(ME&&ME!=="-"?'変更・意気込みを編集':'名前を選ぶ')+'</button></div>';
   h+='<table class="teamtbl"><tbody>'+d.teams.map(function(t){
-    var m=sortedMembers(t), nameBtn=function(n,c){ return '<button class="mname'+(c||'')+'" data-n="'+esc(n)+'">'+esc(n)+'</button>'; };
+    var m=sortedMembers(t), nameBtn=function(n,c){ return (revealed()||n===ME)?'<button class="mname'+(c||'')+'" data-n="'+esc(n)+'">'+esc(n)+'</button>':'<span class="mname off'+(c||'')+'">'+esc(n)+'</span>'; };
     var list=(m.lead?nameBtn(m.lead,' lead')+'<span class="ldr">リーダー</span>'+(m.rest.length?'、':''):'')+m.rest.map(function(n){return nameBtn(n);}).join("、");
     if(!m.lead&&!m.rest.length) list="チーム分けは後日おしらせ";
     var btn=canEditTeam(t.sym)&&EDITING!==t.sym?'<td class="tn"><button class="ebtn" data-act="tedit" data-s="'+esc(t.sym)+'">✏️ 名前</button></td>':'<td class="tn"></td>';
