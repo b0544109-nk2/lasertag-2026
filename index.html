@@ -125,6 +125,12 @@
   .say{margin-top:12px;background:var(--panel2);border-left:4px solid var(--pink);border-radius:10px;padding:10px 12px;font-size:.95rem;line-height:1.7;white-space:pre-wrap;word-break:break-word}
   .say.none{color:var(--dim);font-size:.85rem}
   .cnt{font-size:.72rem;color:var(--dim);text-align:right;margin-top:2px}
+  .scrow{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:6px 0}
+  .scrow>div{text-align:center;flex:1;min-width:0}
+  .stp{display:flex;align-items:center;justify-content:center;gap:4px;margin-top:8px}
+  .stp .ebtn{font-size:1.1rem;padding:6px 10px;line-height:1}
+  .stn{font-size:1.8rem;font-weight:900;min-width:1.2em}
+  .scrow .vs{flex:none}
 
   /* 選手紹介カード（大会配信の出場者紹介のイメージ）: 左に菱形のアイコン、右に名前の札、下に意気込み */
   .bc{position:relative;border-radius:14px;overflow:hidden;padding:14px 12px 14px;color:#1b1020;border:3px solid #f5d27a;
@@ -322,7 +328,7 @@ function renderRule(d){
     var p=played(x), hw=x.res==="h", aw=x.res==="a", noSc=x.hs==null;
     var sc=p?'<span class="score pop '+(hw?'win':'')+'">'+(noSc?(hw?'○':(aw?'×':'△')):x.hs)+'</span><span class="vs">-</span><span class="score pop '+(aw?'win':'')+'">'+(noSc?(aw?'○':(hw?'×':'△')):x.as)+'</span>'
             :'<span class="pending">'+(x===nextM&&d.matches.some(played)?'つぎ':'まだ')+'</span>';
-    mh+='<tr><td class="rank">'+(i+1)+'</td><td class="name">'+pill(d,x.home,true)+'<span class="vs">vs</span>'+pill(d,x.away,true)+'</td><td>'+sc+'</td></tr>';
+    mh+='<tr><td class="rank">'+(i+1)+'</td><td class="name">'+pill(d,x.home,true)+'<span class="vs">vs</span>'+pill(d,x.away,true)+'</td><td>'+sc+'</td>'+(canScore()?'<td><button class="ebtn" data-act="scopen" data-k="'+esc(x.key)+'">✏️ 入力</button></td>':'')+'</tr>';
   });
   document.getElementById("matchBox").innerHTML=mh+'</tbody></table>';
 }
@@ -383,6 +389,23 @@ function personDlg(name){
     '<div class="bc-say'+(msg?'':' none')+'"><span class="lab">意気込み</span>'+say+(mine&&!revealed()?'<br><small style="font-weight:500">※あなたにだけ見えています</small>':'')+'</div></div>'+
     '<div class="btns"><button class="btn" data-act="close">とじる</button>'+(mine?'<button class="btn pri" data-act="editmsg" data-n="'+esc(name)+'">意気込みを編集</button>':'')+'</div>');
 }
+/* ---------- 結果の入力（nk2とリーダーだけ） ---------- */
+var SC={key:"",h:0,a:0};
+function canScore(){ return !!ME&&ME!=="-"&&(ME===ADMIN_NAME||Object.keys(LEADER_OF).some(function(k){return LEADER_OF[k]===ME;})); }
+function matchByKey(k){ return STATE.data&&STATE.data.matches.filter(function(m){return m.key===k;})[0]; }
+function scDlg(key,keep){
+  var d=STATE.data, m=matchByKey(key); if(!m||!canScore()) return;
+  if(!keep){ SC={key:key,h:m.hs==null?0:m.hs,a:m.as==null?0:m.as}; }
+  var rule=ruleOf(d,m.rule), no=d.matches.filter(function(x){return x.rule===m.rule;}).indexOf(m)+1;
+  var step=function(side){ return '<div class="stp"><button class="ebtn" data-act="sc-" data-side="'+side+'">−</button><span class="stn">'+SC[side]+'</span><button class="ebtn" data-act="sc+" data-side="'+side+'">＋</button></div>'; };
+  showDlg('<h3>'+esc(m.rule)+'　第'+no+'試合</h3><p class="sub">'+(rule.unit?'スコア＝'+esc(rule.unit)+(rule.low?'（少ないほうが勝ち）':''):'スコアを入れてください')+(played(m)?'<br>いまの記録：'+(m.hs==null?'勝ち負けのみ':m.hs+' - '+m.as):'')+'</p>'+
+    '<div class="scrow"><div>'+pill(d,m.home,true)+step("h")+'</div><span class="vs">vs</span><div>'+pill(d,m.away,true)+step("a")+'</div></div>'+
+    '<div class="btns"><button class="btn pri" data-act="scsave">スコアを保存</button></div>'+
+    '<p class="sub" style="margin:10px 0 4px">スコアなしで、勝ち負けだけ入れる</p>'+
+    '<div class="btns" style="margin-top:0"><button class="btn" data-act="scwin" data-w="h">'+esc(m.home)+'の勝ち</button><button class="btn" data-act="scwin" data-w="d">引き分け</button><button class="btn" data-act="scwin" data-w="a">'+esc(m.away)+'の勝ち</button></div>'+
+    '<div class="btns"><button class="btn" data-act="scclear">入力を取り消す</button><button class="btn" data-act="close">とじる</button></div>');
+}
+function scPost(body){ if(!canScore()||!SC.key) return; postEntry("score",SC.key,body); hideDlg(); load(true); }
 document.addEventListener("click",function(e){
   var b=e.target.closest("[data-act],.mname"); if(!b) { if(e.target.id==="ov") hideDlg(); return; }
   var act=b.getAttribute("data-act"), n=b.getAttribute("data-n");
@@ -393,6 +416,11 @@ document.addEventListener("click",function(e){
   else if(act==="savemsg") saveMe(n,document.getElementById("msgIn").value);
   else if(act==="editmsg") msgDlg(n);
   else if(act==="close") hideDlg();
+  else if(act==="scopen") scDlg(b.getAttribute("data-k"));
+  else if(act==="sc+"||act==="sc-"){ var sd=b.getAttribute("data-side"); SC[sd]=Math.max(0,Math.min(99,SC[sd]+(act==="sc+"?1:-1))); scDlg(SC.key,true); }
+  else if(act==="scsave") scPost({h:SC.h,a:SC.a});
+  else if(act==="scwin") scPost({w:b.getAttribute("data-w")});
+  else if(act==="scclear") scPost({clear:1});
   else if(act==="me") pickDlg();
   else if(act==="tedit"){ EDITING=b.getAttribute("data-s"); renderTeams(STATE.data); var i=document.querySelector(".tedit input"); if(i) i.focus(); }
   else if(act==="tcancel"){ EDITING=null; renderTeams(STATE.data); }
@@ -436,11 +464,11 @@ document.getElementById("maintabs").addEventListener("click",function(e){ var b=
 window.addEventListener("hashchange",function(){ showTab(location.hash.slice(1)); });
 showTab(location.hash.slice(1));
 
-var LOADING=false, FAILS=0, LASTLOAD=0;
+var LOADING=false, FAILS=0, LASTLOAD=0, RELOAD=false;
 /* 読み込み: 同時に2つ走らせない／3秒以内の再読み込みは見送る（force=trueのときだけ即実行）。
    「最新を読み込めていません」は、3回つづけて失敗したときだけ出す（1回の失敗でちらつかない） */
 async function load(force){
-  if(LOADING) return;
+  if(LOADING){ if(force===true) RELOAD=true; return; }   // 読み込み中に保存されたら、終わりしだいもう一度読む
   if(force!==true&&Date.now()-LASTLOAD<3000) return;
   LOADING=true;
   try{
@@ -450,7 +478,7 @@ async function load(force){
     var msg=LT.demo?"これは見本のスコアです":(FAILS>=3?"📡 いま最新を読み込めていません。自動で読み直しています。":"");
     if(banner.textContent!==msg||(banner.style.display==="block")!==!!msg){ banner.style.display=msg?"block":"none"; banner.textContent=msg; }
     if(LT.sheetId&&!r.stale) document.getElementById("status").textContent="最終更新 "+new Date().toLocaleTimeString("ja-JP");
-  }finally{ LOADING=false; }
+  }finally{ LOADING=false; if(RELOAD){ RELOAD=false; load(true); } }
 }
 load().then(function(){ if(ME===null) pickDlg(); });
 setInterval(load, LT.refreshMs);
