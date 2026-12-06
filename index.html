@@ -371,7 +371,6 @@ function personDlg(name){
   var h=HANDLES[name], msg=profiles()[name]||"", sym=teamOfName(name), d=STATE.data;
   var col=sym&&d?team(d,sym).color:"#6b7399", lead=LEADER_OF[sym]===name;
   var ini=esc(Array.from(name)[0]||"?"), tn=sym&&d?team(d,sym).name:"";
-  var cnt=COUNTS[name]==null?'':(COUNTS[name]===0?'初参加':'参加回数 '+COUNTS[name]+'回');
   var mine=ME===name, show=revealed()||mine;
   if(!show) return;   // 当日まで、他の人のカードは出さない（自分のだけ）
   var say=msg?esc(msg):'まだ入っていません';
@@ -379,7 +378,7 @@ function personDlg(name){
     '<div class="bc-av"><div class="in"><span class="ini">'+ini+'</span>'+
       (h?'<img src="https://unavatar.io/twitter/'+encodeURIComponent(h)+'?fallback=false" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">':'')+'</div></div>'+
     '<div class="bc-name">'+esc(name)+'</div>'+
-    '<div class="bc-meta">'+(sym?'<span class="tg">TEAM '+esc(sym)+(tn?'｜'+esc(tn):'')+'</span><br>':'')+(cnt?esc(cnt)+'<br>':'')+
+    '<div class="bc-meta">'+(sym?'<span class="tg">TEAM '+esc(sym)+'</span><br>':'')+(tn?esc(tn)+'<br>':'')+
       (h?'<a class="xlink" href="https://x.com/'+encodeURIComponent(h)+'" target="_blank" rel="noopener noreferrer">'+XSVG+'@'+esc(h)+'</a>':'')+'</div>'+
     '<div class="bc-say'+(msg?'':' none')+'"><span class="lab">意気込み</span>'+say+(mine&&!revealed()?'<br><small style="font-weight:500">※あなたにだけ見えています</small>':'')+'</div></div>'+
     '<div class="btns"><button class="btn" data-act="close">とじる</button>'+(mine?'<button class="btn pri" data-act="editmsg" data-n="'+esc(name)+'">意気込みを編集</button>':'')+'</div>');
