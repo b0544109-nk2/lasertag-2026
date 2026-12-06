@@ -125,19 +125,22 @@
   .say.none{color:var(--dim);font-size:.85rem}
   .cnt{font-size:.72rem;color:var(--dim);text-align:right;margin-top:2px}
 
-  .pcx{border:3px solid var(--pc);border-radius:14px;overflow:hidden;background:var(--panel2)}
-  .pcx-top{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;font-weight:900;font-size:.8rem;letter-spacing:.12em}
-  .pcx-lead{font-size:.68rem;background:rgba(0,0,0,.28);border-radius:999px;padding:2px 8px}
-  .pcx-body{display:flex;gap:12px;align-items:center;padding:14px 12px 8px}
-  .av{position:relative;width:84px;height:84px;flex:none;border:3px solid;border-radius:50%;overflow:hidden}
-  .av .ini{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:900}
-  .av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
-  .pcx-id{min-width:0}
-  .pcx-name{font-size:1.5rem;font-weight:900;line-height:1.2;word-break:break-all}
-  .pcx-meta{color:var(--dim);font-size:.8rem;margin:2px 0 6px}
-  .pcx-say{padding:4px 12px 14px}
-  .pcx-lab{font-size:.7rem;font-weight:900;letter-spacing:.14em;color:var(--pc);margin-bottom:4px}
-  .pcx .say{margin-top:0;border-left-color:var(--pc);background:rgba(0,0,0,.25)}
+  /* 選手紹介カード（大会配信の出場者紹介のイメージ）: 左に菱形のアイコン、右に名前の札、下に意気込み */
+  .bc{position:relative;border-radius:14px;overflow:hidden;padding:14px 12px 14px;color:#1b1020;border:3px solid #f5d27a;
+    background:repeating-linear-gradient(45deg,rgba(255,255,255,.12) 0 10px,rgba(255,255,255,0) 10px 20px),var(--pc);
+    display:grid;grid-template-columns:40% 1fr;grid-template-areas:"av name" "av meta" "say say";gap:8px 10px}
+  .bc-lead{position:absolute;top:6px;left:8px;font-size:.62rem;font-weight:900;letter-spacing:.14em;background:#2b1220;color:#f5d27a;border-radius:4px;padding:2px 7px;z-index:2}
+  .bc-av{grid-area:av;align-self:center;position:relative;aspect-ratio:1;background:#f5d27a;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+  .bc-av .in{position:absolute;inset:5%;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:#fff7e0}
+  .bc-av .ini{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:2.4rem;font-weight:900;color:var(--pc)}
+  .bc-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .bc-name{grid-area:name;align-self:end;background:#fffdf5;border:3px solid #f5d27a;border-radius:6px;padding:8px 6px;text-align:center;font-weight:900;font-size:1.35rem;line-height:1.25;color:#2b1220;word-break:break-all;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+  .bc-meta{grid-area:meta;align-self:start;text-align:center;color:#fff;font-weight:900;text-shadow:0 2px 0 rgba(0,0,0,.35);font-size:.95rem}
+  .bc-meta .tg{display:inline-block;margin-bottom:6px;background:#2b1220;color:#f5d27a;border-radius:999px;padding:3px 12px;font-size:.78rem;text-shadow:none}
+  .bc-meta .xlink{margin-top:2px;text-shadow:none;font-size:.78rem;padding:5px 10px}
+  .bc-say{grid-area:say;position:relative;margin-top:8px;background:#fffdf5;border:3px solid #f5d27a;border-radius:8px;padding:20px 12px 12px;text-align:center;font-weight:800;font-size:1.02rem;line-height:1.7;color:#2b1220;white-space:pre-wrap;word-break:break-word}
+  .bc-say .lab{position:absolute;left:50%;top:0;transform:translate(-50%,-50%);background:#7a1830;color:#fff;font-size:.7rem;font-weight:900;letter-spacing:.3em;padding:2px 16px;border-radius:4px;white-space:nowrap}
+  .bc-say.none{font-weight:600;font-size:.88rem;color:#7a6a70}
 
 
   .tt td{white-space:normal;text-align:left}
@@ -349,30 +352,35 @@ function saveMe(name,msg){
 }
 function pickDlg(){
   var names=Object.keys(COUNTS).sort(function(a,b){return a.localeCompare(b,"ja");});
-  showDlg('<h3>あなたはだれ？</h3><p class="sub">名前を選ぶと、レーザータグへの意気込みを書けます。あとから変えられます。</p><div class="pkgrid">'+
+  showDlg('<h3>あなたはだれ？</h3><p class="sub">名前を選ぶと、レーザータグへの意気込みを書けます（みんなに見えるのは当日から）。あとから変えられます。</p><div class="pkgrid">'+
     names.map(function(n){return '<button class="pk" data-act="pick" data-n="'+esc(n)+'">'+esc(n)+'</button>';}).join("")+
     '<button class="pk" data-act="pick" data-n="'+ADMIN_NAME+'">nk2（幹事）</button></div>'+
     '<div class="btns"><button class="btn" data-act="skip">見るだけにする</button></div>');
 }
 function msgDlg(name){
-  showDlg('<h3>'+esc(name)+'さんの意気込み</h3><p class="sub">レーザータグへの意気込みを、ひとことどうぞ（100文字まで・空でもOK）。名前を押すとみんなに見えます。</p>'+
+  showDlg('<h3>'+esc(name)+'さんの意気込み</h3><p class="sub">レーザータグへの意気込みを、ひとことどうぞ（100文字まで・空でもOK）。事前に入れておけます。みんなに見えるのは当日からです。</p>'+
     '<textarea id="msgIn" rows="3" maxlength="100" placeholder="例：今年こそ優勝します！">'+esc(profiles()[name]||"")+'</textarea>'+
     '<div class="btns"><button class="btn" data-act="back">戻る</button><button class="btn pri" data-act="savemsg" data-n="'+esc(name)+'">保存</button></div>');
 }
-/* 選手紹介カード（大会の出場者紹介のような枠）: チームの色の枠＋アイコン＋名前＋X＋意気込み */
+/* 意気込みは事前に入れられるが、みんなに見えるのは当日（12/13 0:00 JST）から。?reveal を付けると確認用にいつでも見える */
+var REVEAL_AT=new Date(CONFIG.startAt.slice(0,10)+"T00:00:00+09:00");
+function revealed(){ return Date.now()>=REVEAL_AT.getTime()||LT_PARAMS.has("reveal"); }
+/* 選手紹介カード（大会配信の出場者紹介のようなカード） */
 function personDlg(name){
   var h=HANDLES[name], msg=profiles()[name]||"", sym=teamOfName(name), d=STATE.data;
-  var col=sym&&d?team(d,sym).color:"#27315a", tx=textOn(col), lead=LEADER_OF[sym]===name;
-  var ini=esc(Array.from(name)[0]||"?");
-  var avatar='<div class="av" style="border-color:'+col+'"><span class="ini" style="background:'+col+';color:'+tx+'">'+ini+'</span>'+
-    (h?'<img src="https://unavatar.io/twitter/'+encodeURIComponent(h)+'?fallback=false" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">':'')+'</div>';
-  showDlg('<div class="pcx" style="--pc:'+col+'">'+
-    '<div class="pcx-top" style="background:'+col+';color:'+tx+'"><span>'+(sym?'TEAM '+esc(sym)+(d&&team(d,sym).name?'｜'+esc(team(d,sym).name):''):'ENTRY')+'</span>'+(lead?'<span class="pcx-lead">LEADER</span>':'')+'</div>'+
-    '<div class="pcx-body">'+avatar+'<div class="pcx-id"><div class="pcx-name">'+esc(name)+'</div>'+
-    '<div class="pcx-meta">'+(COUNTS[name]==null?'':(COUNTS[name]===0?'初参加':'参加 '+COUNTS[name]+' 回目まで'))+'</div>'+
-    (h?'<a class="xlink" href="https://x.com/'+encodeURIComponent(h)+'" target="_blank" rel="noopener noreferrer">'+XSVG+'@'+esc(h)+'</a>':'')+'</div></div>'+
-    '<div class="pcx-say"><div class="pcx-lab">意気込み</div><div class="say'+(msg?'':' none')+'">'+(msg?esc(msg):'まだ入っていません')+'</div></div></div>'+
-    '<div class="btns"><button class="btn" data-act="close">とじる</button>'+(ME===name?'<button class="btn pri" data-act="editmsg" data-n="'+esc(name)+'">意気込みを編集</button>':'')+'</div>');
+  var col=sym&&d?team(d,sym).color:"#6b7399", lead=LEADER_OF[sym]===name;
+  var ini=esc(Array.from(name)[0]||"?"), tn=sym&&d?team(d,sym).name:"";
+  var cnt=COUNTS[name]==null?'':(COUNTS[name]===0?'初参加':'参加回数 '+COUNTS[name]+'回');
+  var mine=ME===name, show=revealed()||mine;
+  var say=show?(msg?esc(msg):'まだ入っていません'):(msg?'🔒 意気込みは当日に公開！<br><small>（入力ずみ）</small>':'🔒 意気込みは当日に公開！');
+  showDlg('<div class="bc" style="--pc:'+col+'">'+(lead?'<span class="bc-lead">LEADER</span>':'')+
+    '<div class="bc-av"><div class="in"><span class="ini">'+ini+'</span>'+
+      (h?'<img src="https://unavatar.io/twitter/'+encodeURIComponent(h)+'?fallback=false" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">':'')+'</div></div>'+
+    '<div class="bc-name">'+esc(name)+'</div>'+
+    '<div class="bc-meta">'+(sym?'<span class="tg">TEAM '+esc(sym)+(tn?'｜'+esc(tn):'')+'</span><br>':'')+(cnt?esc(cnt)+'<br>':'')+
+      (h?'<a class="xlink" href="https://x.com/'+encodeURIComponent(h)+'" target="_blank" rel="noopener noreferrer">'+XSVG+'@'+esc(h)+'</a>':'')+'</div>'+
+    '<div class="bc-say'+((show&&msg)?'':' none')+'"><span class="lab">意気込み</span>'+say+(mine&&!revealed()?'<br><small style="font-weight:500">※あなたにだけ見えています</small>':'')+'</div></div>'+
+    '<div class="btns"><button class="btn" data-act="close">とじる</button>'+(mine?'<button class="btn pri" data-act="editmsg" data-n="'+esc(name)+'">意気込みを編集</button>':'')+'</div>');
 }
 document.addEventListener("click",function(e){
   var b=e.target.closest("[data-act],.mname"); if(!b) { if(e.target.id==="ov") hideDlg(); return; }
