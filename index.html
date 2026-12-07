@@ -396,7 +396,7 @@ function personDlg(name){
     '<div class="bc-name">'+esc(name)+'</div>'+
     '<div class="bc-meta">'+(sym?'<span class="tg">TEAM '+esc(sym)+'</span><br>':'')+(tn?esc(tn)+'<br>':'')+
       (h?'<a class="xlink" href="https://x.com/'+encodeURIComponent(h)+'" target="_blank" rel="noopener noreferrer">'+XSVG+'@'+esc(h)+'</a>':'')+'</div>'+
-    '<div class="bc-say'+(msg?'':' none')+'"><span class="lab">意気込み</span>'+say+(!revealed()?'<br><small style="font-weight:500">'+(mine?'※あなたにだけ見えています':'※当日までは本人と幹事だけに見えています')+'</small>':'')+'</div></div>'+
+    '<div class="bc-say'+(msg?'':' none')+'"><span class="lab">意気込み</span>'+say+''+'</div></div>'+
     '<div class="btns"><button class="btn" data-act="close">とじる</button>'+(mine?'<button class="btn pri" data-act="editmsg" data-n="'+esc(name)+'">意気込みを編集</button>':'')+'</div>');
 }
 /* ---------- 結果の入力（nk2とリーダーだけ） ---------- */
