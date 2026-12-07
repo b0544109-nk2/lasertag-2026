@@ -380,12 +380,14 @@ function msgDlg(name){
 /* 紹介カードは、当日（12/13 0:00 JST）までは本人だけが見られる。意気込みは事前に入れられる。?reveal を付けると確認用にいつでも見える */
 var REVEAL_AT=new Date(CONFIG.startAt.slice(0,10)+"T00:00:00+09:00");
 function revealed(){ return Date.now()>=REVEAL_AT.getTime()||LT_PARAMS.has("reveal"); }
+/* そのカードを見られるか: 当日から全員 ／ 当日前は本人と幹事（nk2）だけ */
+function canSee(n){ return revealed()||n===ME||ME===ADMIN_NAME; }
 /* 選手紹介カード（大会配信の出場者紹介のようなカード） */
 function personDlg(name){
   var h=HANDLES[name], msg=profiles()[name]||"", sym=teamOfName(name), d=STATE.data;
   var col=sym&&d?team(d,sym).color:"#6b7399", lead=LEADER_OF[sym]===name;
   var ini=esc(Array.from(name)[0]||"?"), tn=sym&&d?team(d,sym).name:"";
-  var mine=ME===name, show=revealed()||mine;
+  var mine=ME===name, show=canSee(name);
   if(!show) return;   // 当日まで、他の人のカードは出さない（自分のだけ）
   var say=msg?esc(msg):'まだ入っていません';
   showDlg('<div class="bc" style="--pc:'+col+'">'+(lead?'<span class="bc-lead">LEADER</span>':'')+
@@ -394,7 +396,7 @@ function personDlg(name){
     '<div class="bc-name">'+esc(name)+'</div>'+
     '<div class="bc-meta">'+(sym?'<span class="tg">TEAM '+esc(sym)+'</span><br>':'')+(tn?esc(tn)+'<br>':'')+
       (h?'<a class="xlink" href="https://x.com/'+encodeURIComponent(h)+'" target="_blank" rel="noopener noreferrer">'+XSVG+'@'+esc(h)+'</a>':'')+'</div>'+
-    '<div class="bc-say'+(msg?'':' none')+'"><span class="lab">意気込み</span>'+say+(mine&&!revealed()?'<br><small style="font-weight:500">※あなたにだけ見えています</small>':'')+'</div></div>'+
+    '<div class="bc-say'+(msg?'':' none')+'"><span class="lab">意気込み</span>'+say+(!revealed()?'<br><small style="font-weight:500">'+(mine?'※あなたにだけ見えています':'※当日までは本人と幹事だけに見えています')+'</small>':'')+'</div></div>'+
     '<div class="btns"><button class="btn" data-act="close">とじる</button>'+(mine?'<button class="btn pri" data-act="editmsg" data-n="'+esc(name)+'">意気込みを編集</button>':'')+'</div>');
 }
 /* ---------- 結果の入力（nk2とリーダーだけ） ---------- */
@@ -443,7 +445,7 @@ function renderTeams(d){
   if(EDITING&&document.getElementById("tnIn")) return;   // 名前を打っている途中は作り直さない
   var h='<div class="meline">👤 '+(ME&&ME!=="-"?'あなた：<b>'+esc(ME)+'</b>':'名前を選ぶと意気込みを書けます')+' <button data-act="me">'+(ME&&ME!=="-"?'変更・意気込みを編集':'名前を選ぶ')+'</button>'+(ME&&ME!=="-"?' <button data-act="mycard">自分のカードを見る</button>':'')+(ME===ADMIN_NAME?'<br>意気込み入力ずみ（太字）：'+Object.keys(COUNTS).filter(function(n){return profiles()[n];}).length+' / '+Object.keys(COUNTS).length+'人':'')+'</div>';
   h+='<table class="teamtbl"><tbody>'+d.teams.map(function(t){
-    var m=sortedMembers(t), nameBtn=function(n,c){ var dn=(ME===ADMIN_NAME&&profiles()[n])?' done':''; c=(c||'')+dn; return (revealed()||n===ME)?'<button class="mname'+c+'" data-n="'+esc(n)+'">'+esc(n)+'</button>':'<span class="mname off'+c+'">'+esc(n)+'</span>'; };
+    var m=sortedMembers(t), nameBtn=function(n,c){ var dn=(ME===ADMIN_NAME&&profiles()[n])?' done':''; c=(c||'')+dn; return canSee(n)?'<button class="mname'+c+'" data-n="'+esc(n)+'">'+esc(n)+'</button>':'<span class="mname off'+c+'">'+esc(n)+'</span>'; };
     var list=(m.lead?nameBtn(m.lead,' lead')+'<span class="ldr">リーダー</span>'+(m.rest.length?'、':''):'')+m.rest.map(function(n){return nameBtn(n);}).join("、");
     if(!m.lead&&!m.rest.length) list="チーム分けは後日おしらせ";
     var btn=canEditTeam(t.sym)&&EDITING!==t.sym?'<td class="tn"><button class="ebtn" data-act="tedit" data-s="'+esc(t.sym)+'">✏️ 名前</button></td>':'<td class="tn"></td>';
