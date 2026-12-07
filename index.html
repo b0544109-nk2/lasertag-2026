@@ -424,6 +424,7 @@ document.addEventListener("click",function(e){
   else if(act==="savemsg") saveMe(n,document.getElementById("msgIn").value);
   else if(act==="editmsg") msgDlg(n);
   else if(act==="close") hideDlg();
+  else if(act==="mycard") personDlg(ME);
   else if(act==="scopen") scDlg(b.getAttribute("data-k"));
   else if(act==="sc+"||act==="sc-"){ var sd=b.getAttribute("data-side"); SC[sd]=Math.max(0,Math.min(99,SC[sd]+(act==="sc+"?1:-1))); scDlg(SC.key,true); }
   else if(act==="scsave") scPost({h:SC.h,a:SC.a});
@@ -440,7 +441,7 @@ document.addEventListener("click",function(e){
 });
 function renderTeams(d){
   if(EDITING&&document.getElementById("tnIn")) return;   // 名前を打っている途中は作り直さない
-  var h='<div class="meline">👤 '+(ME&&ME!=="-"?'あなた：<b>'+esc(ME)+'</b>':'名前を選ぶと意気込みを書けます')+' <button data-act="me">'+(ME&&ME!=="-"?'変更・意気込みを編集':'名前を選ぶ')+'</button>'+(ME===ADMIN_NAME?'<br>意気込み入力ずみ（太字）：'+Object.keys(COUNTS).filter(function(n){return profiles()[n];}).length+' / '+Object.keys(COUNTS).length+'人':'')+'</div>';
+  var h='<div class="meline">👤 '+(ME&&ME!=="-"?'あなた：<b>'+esc(ME)+'</b>':'名前を選ぶと意気込みを書けます')+' <button data-act="me">'+(ME&&ME!=="-"?'変更・意気込みを編集':'名前を選ぶ')+'</button>'+(ME&&ME!=="-"?' <button data-act="mycard">自分のカードを見る</button>':'')+(ME===ADMIN_NAME?'<br>意気込み入力ずみ（太字）：'+Object.keys(COUNTS).filter(function(n){return profiles()[n];}).length+' / '+Object.keys(COUNTS).length+'人':'')+'</div>';
   h+='<table class="teamtbl"><tbody>'+d.teams.map(function(t){
     var m=sortedMembers(t), nameBtn=function(n,c){ var dn=(ME===ADMIN_NAME&&profiles()[n])?' done':''; c=(c||'')+dn; return (revealed()||n===ME)?'<button class="mname'+c+'" data-n="'+esc(n)+'">'+esc(n)+'</button>':'<span class="mname off'+c+'">'+esc(n)+'</span>'; };
     var list=(m.lead?nameBtn(m.lead,' lead')+'<span class="ldr">リーダー</span>'+(m.rest.length?'、':''):'')+m.rest.map(function(n){return nameBtn(n);}).join("、");
