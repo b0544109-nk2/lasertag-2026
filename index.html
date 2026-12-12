@@ -589,11 +589,9 @@ function renderNext(d){
   var left=d.matches.filter(function(m){return !played(m);});
   if(!d.matches.length){ el.hidden=true; return; }
   if(!left.length){ el.innerHTML='<span class="now">🏁 全試合おわり！</span>'; el.hidden=false; return; }
-  var any=d.matches.some(played);
-  var no=function(m){ return d.matches.filter(function(x){return x.rule===m.rule;}).indexOf(m)+1; };
   var vs=function(m){ return pill(d,m.home)+'<span class="vs">vs</span>'+pill(d,m.away); };
-  var f=left[0], h='<span class="now">⚔ '+(any?'つぎ':'最初')+' '+vs(f)+' <small>対戦'+(["①","②","③","④","⑤"][d.rules.map(function(r){return r.name;}).indexOf(f.rule)]||"")+' 第'+no(f)+'</small></span>';
-  [["そのつぎ",left[1]],["そのつぎの次",left[2]]].forEach(function(x){
+  var f=left[0], h='<span class="now">⚔ NOW '+vs(f)+'</span>';
+  [["NEXT",left[1]],["NEXT 2",left[2]]].forEach(function(x){
     if(x[1]) h+='<span class="ar">›</span><span class="nx"><small>'+x[0]+'</small>'+vs(x[1])+'</span>';
   });
   el.innerHTML=h; el.hidden=false;
