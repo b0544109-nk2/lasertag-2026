@@ -145,6 +145,14 @@
   .plist figure{margin:0}
   .plist img{width:100%;height:auto;border-radius:12px;display:block;cursor:pointer;background:#141b33}
   .plist figcaption{color:var(--dim);font-size:.78rem;margin-top:4px;text-align:right}
+  /* いま対戦中のマーク（マラソンのしおりの「走ってる周」と同じ、ぷるぷる震える●） */
+  @keyframes gshake{0%{transform:translate(0,0)}25%{transform:translate(2px,-2px)}50%{transform:translate(-2px,1px)}75%{transform:translate(1px,2px)}100%{transform:translate(0,0)}}
+  .pip{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--pink);border:2px solid #fff;vertical-align:-1px;margin-right:5px;animation:gshake .6s infinite}
+  .pip.sm{width:9px;height:9px;margin:0}
+  .band .now .tag{animation:gshake .6s infinite}
+  .band .now .tag:last-child{animation-delay:-.3s}
+  .pending.nowm{color:var(--pink);border-color:var(--pink);font-weight:800}
+  @media (prefers-reduced-motion:reduce){.pip,.band .now .tag{animation:none}}
   .padd{margin:14px 0 0}
   .addbtn{display:block;text-align:center;text-decoration:none;color:#0b1020;background:linear-gradient(135deg,var(--lime),var(--cyan));border-radius:16px;padding:14px 12px;box-shadow:0 0 18px rgba(182,255,60,.35);border:2px solid rgba(255,255,255,.55)}
   .addbtn b{display:block;font-size:1.12rem;font-weight:900}
@@ -367,7 +375,7 @@ function renderRule(d){
     d.teams.forEach(function(ct){
       if(rt.sym===ct.sym){ h+='<td class="diag">—</td>'; return; }
       var m=ms.filter(function(x){return (x.home===rt.sym&&x.away===ct.sym)||(x.home===ct.sym&&x.away===rt.sym);})[0];
-      if(!m||!played(m)){ h+='<td class="lpend">-</td>'; return; }
+      if(!m||!played(m)){ h+='<td class="lpend">'+(m&&m===d.matches.filter(function(z){return !played(z);})[0]?'<i class="pip sm"></i>':'-')+'</td>'; return; }
       var mine=m.home===rt.sym, rs=mine?m.hs:m.as, cs=mine?m.as:m.hs;
       var won=m.res===(mine?"h":"a"), draw=m.res==="d";
       h+='<td class="'+(draw?'ld':(won?'lw':'ll'))+'"><span class="mark">'+(draw?'△':(won?'○':'×'))+'</span>'+(rs!=null?'<span class="sc">'+rs+'-'+cs+'</span>':'')+'</td>';
@@ -381,7 +389,7 @@ function renderRule(d){
   ms.forEach(function(x,i){
     var p=played(x), hw=x.res==="h", aw=x.res==="a", noSc=x.hs==null;
     var sc=p?'<span class="score pop '+(hw?'win':'')+'">'+(noSc?(hw?'○':(aw?'×':'△')):x.hs)+'</span><span class="vs">-</span><span class="score pop '+(aw?'win':'')+'">'+(noSc?(aw?'○':(hw?'×':'△')):x.as)+'</span>'
-            :'<span class="pending">'+(x===nextM&&d.matches.some(played)?'つぎ':'まだ')+'</span>';
+            :'<span class="pending'+(x===nextM?' nowm':'')+'">'+(x===nextM?'<i class="pip"></i>NOW':'まだ')+'</span>';
     mh+='<tr><td class="rank">'+(i+1)+'</td><td class="name">'+pill(d,x.home,true)+'<span class="vs">vs</span>'+pill(d,x.away,true)+'</td><td>'+sc+'</td>'+(canScore()?'<td><button class="ebtn" data-act="scopen" data-k="'+esc(x.key)+'">✏️ 入力</button></td>':'')+'</tr>';
   });
   document.getElementById("matchBox").innerHTML=mh+'</tbody></table>';
