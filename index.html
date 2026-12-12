@@ -149,10 +149,17 @@
   @keyframes gshake{0%{transform:translate(0,0)}25%{transform:translate(2px,-2px)}50%{transform:translate(-2px,1px)}75%{transform:translate(1px,2px)}100%{transform:translate(0,0)}}
   .pip{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--pink);border:2px solid #fff;vertical-align:-1px;margin-right:5px;animation:gshake .6s infinite}
   .pip.sm{width:9px;height:9px;margin:0}
-  .band .now .tag{animation:gshake .6s infinite}
-  .band .now .tag:last-child{animation-delay:-.3s}
   .pending.nowm{color:var(--pink);border-color:var(--pink);font-weight:800}
-  @media (prefers-reduced-motion:reduce){.pip,.band .now .tag{animation:none}}
+  @media (prefers-reduced-motion:reduce){.pip{animation:none}}
+  /* 成績・シェア */
+  .rs-pick{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+  .rs-pick button{font:inherit;border:2px solid var(--line);background:var(--panel2);color:inherit;border-radius:999px;padding:4px 6px 4px 4px;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+  .rs-pick button[aria-pressed="true"]{border-color:var(--lime);box-shadow:0 0 12px rgba(182,255,60,.35)}
+  .rs-img{display:block;width:100%;max-width:420px;height:auto;margin:0 auto 10px;border-radius:12px;background:#0b1020}
+  .rs-btns{display:flex;gap:8px;flex-wrap:wrap}
+  .rs-btns .rb{flex:1 1 30%;min-width:96px;text-align:center;text-decoration:none;font:inherit;font-weight:800;border:0;border-radius:12px;padding:11px 8px;cursor:pointer;background:var(--panel2);color:inherit;border:2px solid var(--line)}
+  .rs-btns .rb.x{background:#000;color:#fff;border-color:#555}
+  .rs-note{color:var(--dim);font-size:.78rem;margin:8px 0 0}
   .padd{margin:14px 0 0}
   .addbtn{display:block;text-align:center;text-decoration:none;color:#0b1020;background:linear-gradient(135deg,var(--lime),var(--cyan));border-radius:16px;padding:14px 12px;box-shadow:0 0 18px rgba(182,255,60,.35);border:2px solid rgba(255,255,255,.55)}
   .addbtn b{display:block;font-size:1.12rem;font-weight:900}
@@ -292,6 +299,11 @@
     </ul>
   </section>
 
+  <section class="card" data-tab="taisen" id="resultCard" hidden>
+    <h2>🏁 成績・シェア</h2>
+    <div id="resultBox"></div>
+  </section>
+
   <section class="card" data-tab="taisen">
     <span class="pic deco" style="--c:var(--pink)" aria-hidden="true"><i style="--m:url(img/i-target.svg)"></i></span>
     <h2>⚔️ ルールごとの対戦表</h2>
@@ -375,7 +387,7 @@ function renderRule(d){
     d.teams.forEach(function(ct){
       if(rt.sym===ct.sym){ h+='<td class="diag">—</td>'; return; }
       var m=ms.filter(function(x){return (x.home===rt.sym&&x.away===ct.sym)||(x.home===ct.sym&&x.away===rt.sym);})[0];
-      if(!m||!played(m)){ h+='<td class="lpend">'+(m&&m===d.matches.filter(function(z){return !played(z);})[0]?'<i class="pip sm"></i>':'-')+'</td>'; return; }
+      if(!m||!played(m)){ h+='<td class="lpend">-</td>'; return; }
       var mine=m.home===rt.sym, rs=mine?m.hs:m.as, cs=mine?m.as:m.hs;
       var won=m.res===(mine?"h":"a"), draw=m.res==="d";
       h+='<td class="'+(draw?'ld':(won?'lw':'ll'))+'"><span class="mark">'+(draw?'△':(won?'○':'×'))+'</span>'+(rs!=null?'<span class="sc">'+rs+'-'+cs+'</span>':'')+'</td>';
@@ -538,6 +550,70 @@ document.addEventListener("click",function(e){
   showDlg('<div class="photodlg"><img src="'+thumb(im.getAttribute("data-id"),1600)+'" alt="" referrerpolicy="no-referrer"></div><div class="btns"><button class="btn" data-act="close">とじる</button></div>');
 });
 if(PHOTO_URL){ loadPhotos(); setInterval(loadPhotos,30000); }
+/* ---------- 成績・シェア（全試合おわったら出る。画像を作って、保存・LINEなど・𝕏へ） ---------- */
+var RES={team:"",url:"",key:"",busy:false};
+var COLNAME={"#3b9eff":"青","#38d66b":"緑","#ffc928":"黄","#ff4b3a":"赤"};
+function resultOk(){ var d=STATE.data; return !!d&&d.matches.length>0&&(d.matches.every(played)||LT_PARAMS.has("result")||LT.demo); }
+function rankOfTeam(d,sym){ var st=standings(d,d.matches), me=st.filter(function(x){return x.sym===sym;})[0]; if(!me) return {rank:0,s:null,st:st};
+  var better=st.filter(function(x){return x.pts>me.pts||(x.pts===me.pts&&x.w>me.w);}).length; return {rank:better+1,s:me,st:st}; }
+function teamLabel(d,sym){ var t=team(d,sym); return sym+(t.name?"："+t.name:""); }
+function ruleStat(d,sym){ return d.rules.map(function(r){ var ms=d.matches.filter(function(m){return m.rule===r.name;}); var s=standings(d,ms).filter(function(x){return x.sym===sym;})[0]||{w:0,d:0,l:0,pts:0};
+  return {name:r.name.replace(/（仮）/,""),w:s.w,d:s.d,l:s.l,pts:s.pts,played:ms.some(played)}; }); }
+function rrect(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
+function resultText(d,sym){
+  var q=rankOfTeam(d,sym), s=q.s; if(!s) return "";
+  var medal=q.rank<=3?["🥇","🥈","🥉"][q.rank-1]:"", cn=COLNAME[team(d,sym).color]||"";
+  return "【#ウィンターレーザータグ会2026】\nチーム"+teamLabel(d,sym)+(cn?"（"+cn+"）":"")+" は "+q.rank+"位！"+medal+"\n"+s.w+"勝"+s.d+"分"+s.l+"敗（勝点"+s.pts+"）🔫\nhttps://b0544109-nk2.github.io/lasertag-2026/";
+}
+async function buildResultCard(d,sym){
+  var W=1080,H=1350,cv=document.createElement("canvas"); cv.width=W; cv.height=H; var c=cv.getContext("2d");
+  var F='"Mochiy Pop One","Kosugi Maru","Hiragino Maru Gothic ProN",sans-serif';
+  try{ if(document.fonts&&document.fonts.load){ await Promise.all([document.fonts.load('64px "Mochiy Pop One"','結果発表勝分敗位'),document.fonts.load('30px "Kosugi Maru"','ABCD')]); } }catch(e){}
+  var q=rankOfTeam(d,sym), s=q.s||{w:0,d:0,l:0,pts:0}, col=team(d,sym).color||"#3b9eff", tx=textOn(col);
+  // 背景（ネオン）
+  var g=c.createLinearGradient(0,0,0,H); g.addColorStop(0,"#0b1020"); g.addColorStop(1,"#141b3d"); c.fillStyle=g; c.fillRect(0,0,W,H);
+  c.strokeStyle="rgba(53,224,255,.12)"; c.lineWidth=2; for(var i=-H;i<W;i+=70){ c.beginPath(); c.moveTo(i,0); c.lineTo(i+H,H); c.stroke(); }
+  c.save(); c.shadowColor=col; c.shadowBlur=36; c.lineWidth=10; c.strokeStyle=col; rrect(c,40,40,W-80,H-80,48); c.stroke(); c.restore();
+  c.textAlign="center"; c.fillStyle="#9fb0e6"; c.font='32px '+F; c.fillText("#ウィンターレーザータグ会2026",W/2,104);
+  c.fillStyle="#fff"; c.font='78px '+F; c.fillText("結果発表！",W/2,192);
+  // チーム
+  var lbl="チーム"+teamLabel(d,sym); c.font='50px '+F; var pw=Math.min(W-200,c.measureText(lbl).width+90);
+  rrect(c,W/2-pw/2,222,pw,86,43); c.fillStyle=col; c.fill(); c.fillStyle=tx; c.textBaseline="middle"; c.fillText(lbl,W/2,266); c.textBaseline="alphabetic";
+  // 順位
+  var medal=q.rank<=3?["🥇","🥈","🥉"][q.rank-1]:"";
+  c.fillStyle="#fff"; c.font='150px '+F; c.fillText((medal?medal+" ":"")+q.rank+"位",W/2,462);
+  c.fillStyle="#9fb0e6"; c.font='34px '+F; c.fillText("全"+q.st.length+"チーム中",W/2,522);
+  c.fillStyle="#fff"; c.font='60px '+F; c.fillText(s.w+"勝  "+s.d+"分  "+s.l+"敗",W/2,614);
+  c.fillStyle="#ffc928"; c.font='52px '+F; c.fillText("勝点 "+s.pts,W/2,686);
+  // ルールごと
+  c.textAlign="left"; var y=770; var rs=ruleStat(d,sym);
+  rs.forEach(function(r){ rrect(c,110,y-42,W-220,62,20); c.fillStyle="rgba(255,255,255,.08)"; c.fill();
+    c.fillStyle="#fff"; c.font='32px '+F; c.fillText(r.name,140,y); c.textAlign="right"; c.fillStyle=r.played?"#fff":"#6b7399"; c.fillText(r.played?(r.w+"勝"+r.d+"分"+r.l+"敗  "+r.pts+"点"):"—",W-140,y); c.textAlign="left"; y+=70; });
+  // 順位表
+  y+=6; c.fillStyle="#35e0ff"; c.font='32px '+F; c.textAlign="center"; c.fillText("総合順位",W/2,y); y+=14;
+  q.st.forEach(function(t,i){ var yy=y+i*62+34; var me=t.sym===sym;
+    if(me){ rrect(c,110,yy-31,W-220,56,18); c.fillStyle="rgba(182,255,60,.18)"; c.fill(); }
+    c.textAlign="center"; c.fillStyle="#fff"; c.font='30px '+F; var rk=1+q.st.filter(function(z){return z.pts>t.pts||(z.pts===t.pts&&z.w>t.w);}).length; c.fillText(rk<=3?["🥇","🥈","🥉"][rk-1]:String(rk),160,yy+4);
+    var tc=team(d,t.sym), lb=teamLabel(d,t.sym); c.font='26px '+F; var w=Math.min(430,c.measureText(lb).width+32); rrect(c,208,yy-22,w,42,21); c.fillStyle=tc.color; c.fill(); c.fillStyle=textOn(tc.color); c.textAlign="left"; c.fillText(lb,208+16,yy+6);
+    c.textAlign="right"; c.fillStyle="#fff"; c.font='28px '+F; c.fillText(t.w+"-"+t.d+"-"+t.l,W-290,yy+6); c.fillStyle="#ffc928"; c.fillText(t.pts+"点",W-140,yy+6); });
+  c.textAlign="center"; c.fillStyle="#9fb0e6"; c.font='28px '+F; c.fillText("2026.12.13  ブレイブポイント台場店",W/2,1278);
+  return cv.toDataURL("image/png");
+}
+function renderResult(d){
+  var card=document.getElementById("resultCard"), box=document.getElementById("resultBox"); if(!card||!box) return;
+  if(!resultOk()){ box.innerHTML=""; if(CURTAB) showTab(CURTAB); return; }
+  if(!RES.team||!d.teams.some(function(t){return t.sym===RES.team;})){ var mine=ME&&ME!=="-"?teamOfName(ME):""; RES.team=mine||rankOfTeam(d,"A").st[0].sym; }
+  var key=RES.team+"|"+JSON.stringify(standings(d,d.matches).map(function(x){return [x.sym,x.pts,x.w,x.d,x.l];}))+"|"+d.teams.map(function(t){return t.name+t.color;}).join(",")+"|"+JSON.stringify(ruleStat(d,RES.team));
+  var pick=d.teams.map(function(t){ return '<button type="button" data-act="rteam" data-s="'+esc(t.sym)+'" aria-pressed="'+(t.sym===RES.team)+'">'+pill(d,t.sym,true)+'</button>'; }).join("");
+  box.innerHTML='<p class="sub" style="color:var(--dim);margin:0 0 8px">チームを選ぶと、そのチームの成績カードができます。</p><div class="rs-pick">'+pick+'</div>'+
+    (RES.url&&RES.key===key?'<img class="rs-img" src="'+RES.url+'" alt="成績カード">':'<p class="note">カードを作っています…</p>')+
+    '<div class="rs-btns"><a class="rb" id="rsDl" download="lasertag-2026-result-'+esc(RES.team)+'.png" href="'+(RES.key===key?RES.url:'#')+'">画像を保存</a>'+
+    '<button type="button" class="rb" data-act="rshare">LINEなどで送る</button><button type="button" class="rb x" data-act="rx">𝕏 に投稿</button></div>'+
+    '<p class="rs-note">「𝕏 に投稿」は、カードを保存してから𝕏の投稿画面を開くので、投稿画面で画像を添付してね。保存できないときは、画像を長押しして保存してね。</p>';
+  if(RES.key!==key&&!RES.busy){ RES.busy=true; var k=key, sym=RES.team;
+    buildResultCard(d,sym).then(function(u){ RES.busy=false; RES.url=u; RES.key=k; if(STATE.data) renderResult(STATE.data); }).catch(function(){ RES.busy=false; }); }
+  if(CURTAB) showTab(CURTAB);
+}
 document.addEventListener("click",function(e){
   var b=e.target.closest("[data-act],.mname"); if(!b) { if(e.target.id==="ov") hideDlg(); return; }
   var act=b.getAttribute("data-act"), n=b.getAttribute("data-n");
@@ -548,6 +624,9 @@ document.addEventListener("click",function(e){
   else if(act==="savemsg") saveMe(n,document.getElementById("msgIn").value);
   else if(act==="editmsg") msgDlg(n);
   else if(act==="close") hideDlg();
+  else if(act==="rteam"){ RES.team=b.getAttribute("data-s"); renderResult(STATE.data); }
+  else if(act==="rx"){ var d0=STATE.data; if(RES.url){ var a0=document.getElementById("rsDl"); if(a0&&a0.getAttribute("href")!=="#") a0.click(); } window.open("https://twitter.com/intent/tweet?text="+encodeURIComponent(resultText(d0,RES.team)),"_blank","noopener"); }
+  else if(act==="rshare"){ if(!RES.url) return; fetch(RES.url).then(function(r){return r.blob();}).then(function(bl){ var f=new File([bl],"lasertag-2026-result-"+RES.team+".png",{type:"image/png"}); if(navigator.canShare&&navigator.canShare({files:[f]})) navigator.share({files:[f],text:resultText(STATE.data,RES.team)}).catch(function(){}); else { var a1=document.getElementById("rsDl"); if(a1) a1.click(); } }); }
   else if(act==="pmode"){ PHOTO_MODE=b.getAttribute("data-m"); writeJ("lt26.pmode",PHOTO_MODE); renderPhotos(); }
   else if(act==="sprev") slideGo(SLIDE.i-1,true);
   else if(act==="snext") slideGo(SLIDE.i+1,true);
@@ -604,7 +683,7 @@ function renderNext(d){
   });
   el.innerHTML=h; el.hidden=false;
 }
-function renderAll(d){ STATE.data=d; renderRank(d); renderRule(d); renderPlan(d); renderTeams(d); renderNext(d); renderCount(); }
+function renderAll(d){ STATE.data=d; renderRank(d); renderRule(d); renderPlan(d); renderTeams(d); renderNext(d); renderResult(d); renderCount(); }
 
 /* 上のタブ。開催前は「あんない」、当日からは「対戦表」が最初に開く。#time などで直接開ける */
 var TABS=["info","time","taisen","team"];
@@ -616,9 +695,11 @@ function applyPhotoTab(){
   var cur=location.hash.slice(1); if(TABS.indexOf(cur)<0) cur="info"; showTab(cur);
   if(photoOk()&&typeof loadPhotos==="function") loadPhotos();
 }
+var CURTAB="";
 function showTab(t,keep){
   if(TABS.indexOf(t)<0) t=Date.now()>=new Date(CONFIG.startAt).getTime()?"taisen":"info";
-  document.querySelectorAll("section[data-tab]").forEach(function(s){ s.hidden=s.dataset.tab!==t||(s.id==="photoCard"&&!photoOk()); });
+  document.querySelectorAll("section[data-tab]").forEach(function(s){ s.hidden=s.dataset.tab!==t||(s.id==="photoCard"&&!photoOk())||(s.id==="resultCard"&&!resultOk()); });
+  CURTAB=t;
   document.querySelectorAll("#maintabs button").forEach(function(b){ if(b.dataset.go===t) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
   if(keep){ try{ history.replaceState(null,"","#"+t); }catch(e){} }
 }
