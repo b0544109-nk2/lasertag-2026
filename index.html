@@ -129,6 +129,16 @@
   .dlg a.btn{display:block;text-align:center;text-decoration:none;color:inherit;box-sizing:border-box}
   .dlg a.btn.pri{color:#0b1020}
   .payimg{display:block;width:100%;max-width:340px;height:auto;border-radius:12px;margin:10px 0 8px}
+  /* 写真（自動で横に流れるスライドショー） */
+  .photobox{overflow:hidden}
+  .reel{overflow:hidden;border-radius:12px;background:#0a0f1f}
+  .reel-track{display:flex;gap:8px;width:max-content;animation:reel var(--dur,60s) linear infinite}
+  .reel:hover .reel-track,.reel:active .reel-track{animation-play-state:paused}
+  .reel img{height:240px;width:auto;border-radius:10px;display:block;cursor:pointer;background:#141b33}
+  @keyframes reel{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  .reel-count{color:var(--dim);font-size:.78rem;margin:8px 0 0;text-align:right}
+  .photodlg img{display:block;max-width:100%;max-height:70vh;margin:0 auto;border-radius:10px}
+  @media (prefers-reduced-motion:reduce){.reel-track{animation:none}.reel{overflow-x:auto}}
   .scrow{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:6px 0}
   .scrow>div{text-align:center;flex:1;min-width:0}
   .stp{display:flex;align-items:center;justify-content:center;gap:4px;margin-top:8px}
@@ -161,9 +171,9 @@
   .tt tr.now td.t::after{content:" ◀いま";color:var(--lime);font-size:.72rem}
   .tt .memo{color:var(--dim);font-size:.8rem}
 
-  .maintabs{position:sticky;top:0;z-index:10;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:16px -6px 0;padding:8px 6px;
+  .maintabs{position:sticky;top:0;z-index:10;display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin:16px -6px 0;padding:8px 6px;
     background:rgba(11,16,32,.92);backdrop-filter:blur(6px)}
-  .maintabs button{font-family:"Mochiy Pop One","Kosugi Maru",sans-serif;font-size:.74rem;line-height:1.3;color:var(--dim);background:var(--panel);
+  .maintabs button{font-family:"Mochiy Pop One","Kosugi Maru",sans-serif;font-size:.66rem;line-height:1.3;color:var(--dim);background:var(--panel);
     border:2px solid var(--line);border-radius:12px;padding:9px 2px;cursor:pointer}
   .maintabs button[aria-current="page"]{color:#0b1020;background:var(--lime);border-color:var(--lime)}
   section[data-tab][hidden]{display:none}
@@ -212,6 +222,7 @@
     <button type="button" data-go="time">⏱ 進行</button>
     <button type="button" data-go="taisen">⚔️ 対戦表</button>
     <button type="button" data-go="team">👥 チーム</button>
+    <button type="button" data-go="photo">📸 写真</button>
   </nav>
 
   <section class="card" data-tab="info">
@@ -267,6 +278,11 @@
     <span class="pic deco" style="--c:var(--cyan)" aria-hidden="true"><i style="--m:url(img/p-guts.png)"></i></span>
     <h2>👥 チーム</h2>
     <div class="tblwrap" id="teamBox"></div>
+  </section>
+
+  <section class="card" data-tab="photo">
+    <h2>📸 写真</h2>
+    <div id="photoBox" class="photobox"><p class="note">写真は、当日ここに流れます。おたのしみに！</p></div>
   </section>
 
   <div class="status" id="status"></div>
@@ -416,6 +432,28 @@ function scDlg(key,keep){
     '<div class="btns"><button class="btn" data-act="scclear">入力を取り消す</button><button class="btn" data-act="close">とじる</button></div>');
 }
 function scPost(body){ if(!canScore()||!SC.key) return; postEntry("score",SC.key,body); hideDlg(); load(true); }
+/* ---------- 写真（ドライブのフォルダを30秒ごとに読んで、横に流す） ---------- */
+var PHOTO_URL=window.LT_PHOTO||"", PHOTO_IDS="";
+function thumb(id,w){ return "https://drive.google.com/thumbnail?id="+encodeURIComponent(id)+"&sz=w"+w; }
+async function loadPhotos(){
+  var box=document.getElementById("photoBox"); if(!box) return;
+  if(!PHOTO_URL){ return; }
+  try{
+    var res=await fetch(PHOTO_URL+(PHOTO_URL.indexOf("?")<0?"?":"&")+"action=list&_="+Date.now(),{cache:"no-store"});
+    var j=await res.json(); var list=(j&&j.files||[]).slice(0,80);
+    var ids=list.map(function(f){return f.id;}).join(",");
+    if(ids===PHOTO_IDS) return; PHOTO_IDS=ids;
+    if(!list.length){ box.innerHTML='<p class="note">写真は、当日ここに流れます。おたのしみに！</p>'; return; }
+    var imgs=list.map(function(f){ return '<img src="'+thumb(f.id,600)+'" alt="" loading="lazy" referrerpolicy="no-referrer" data-id="'+esc(f.id)+'">'; }).join("");
+    var dur=Math.max(30,list.length*5);
+    box.innerHTML='<div class="reel" style="--dur:'+dur+'s"><div class="reel-track">'+imgs+imgs+'</div></div><p class="reel-count">'+list.length+'枚（タップで大きく／さわると止まります）</p>';
+  }catch(e){ /* つながらなくても今の表示のまま */ }
+}
+document.addEventListener("click",function(e){
+  var im=e.target.closest&&e.target.closest(".reel img"); if(!im) return;
+  showDlg('<div class="photodlg"><img src="'+thumb(im.getAttribute("data-id"),1600)+'" alt="" referrerpolicy="no-referrer"></div><div class="btns"><button class="btn" data-act="close">とじる</button></div>');
+});
+if(PHOTO_URL){ loadPhotos(); setInterval(loadPhotos,30000); }
 document.addEventListener("click",function(e){
   var b=e.target.closest("[data-act],.mname"); if(!b) { if(e.target.id==="ov") hideDlg(); return; }
   var act=b.getAttribute("data-act"), n=b.getAttribute("data-n");
@@ -469,7 +507,7 @@ function renderCount(){
 function renderAll(d){ STATE.data=d; renderRank(d); renderRule(d); renderPlan(d); renderTeams(d); renderCount(); }
 
 /* 上のタブ。開催前は「あんない」、当日からは「対戦表」が最初に開く。#time などで直接開ける */
-var TABS=["info","time","taisen","team"];
+var TABS=["info","time","taisen","team","photo"];
 function showTab(t,keep){
   if(TABS.indexOf(t)<0) t=Date.now()>=new Date(CONFIG.startAt).getTime()?"taisen":"info";
   document.querySelectorAll("section[data-tab]").forEach(function(s){ s.hidden=s.dataset.tab!==t; });

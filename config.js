@@ -10,3 +10,6 @@ window.LT_CONFIG = {
     }
   }
 };
+
+/* 写真スライドショーの読み込み先（photo.gs をデプロイしたURL）。空のあいだは「おたのしみに」だけ出る */
+window.LT_PHOTO = "";
