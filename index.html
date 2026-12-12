@@ -147,19 +147,18 @@
   .reel-ctl .ebtn[aria-pressed="true"]{background:var(--cyan);color:#0b1020;border-color:var(--cyan)}
   .reel-count{color:var(--dim);font-size:.78rem;margin:8px 0 0;text-align:right}
   .photodlg img{display:block;max-width:100%;max-height:70vh;margin:0 auto;border-radius:10px}
-  /* つぎの3試合の帯（結果を入れると、自動でひとつずつ進む） */
-  .nextband{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:6px;margin:14px 0 0}
-  .nextband:empty{display:none}
-  .nx{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:8px 6px 9px;text-align:center;min-width:0}
-  .nx.first{border-color:var(--lime);background:linear-gradient(180deg,rgba(182,255,60,.14),var(--panel))}
-  .nx .lab{font-size:.66rem;font-weight:900;letter-spacing:.12em;color:var(--dim)}
-  .nx.first .lab{color:var(--lime)}
-  .nx .vs2{display:flex;align-items:center;justify-content:center;gap:4px;margin:6px 0 4px}
-  .nx .vs2 .tag{padding:5px 9px;font-size:.78rem}
-  .nx.first .vs2 .tag{padding:7px 12px;font-size:.95rem}
-  .nx .vs2 i{font-style:normal;font-size:.62rem;color:var(--dim);font-weight:800}
-  .nx .rl{font-size:.68rem;color:var(--dim);line-height:1.3}
-  .nextband .allend{grid-column:1/-1;text-align:center;font-weight:900;padding:12px;background:var(--panel);border:2px solid var(--line);border-radius:14px}
+  /* つぎの3試合の帯（上に固定。結果を入れると、自動でひとつずつ進む。マラソンのしおりと同じ作り） */
+  .band{display:flex;align-items:center;gap:6px;padding:6px 8px;overflow-x:auto;white-space:nowrap;background:#1a2447;border-bottom:1px solid var(--line);font-weight:900;font-size:.78rem;line-height:1.3;scrollbar-width:none}
+  .band::-webkit-scrollbar{display:none}
+  .band[hidden]{display:none}
+  .band .now{flex:none;display:inline-flex;align-items:center;gap:5px;background:var(--lime);color:#0b1020;border-radius:99px;padding:3px 10px}
+  .band .now .tag{padding:3px 8px;font-size:.74rem;border:1.5px solid rgba(0,0,0,.25)}
+  .band .now small{font-weight:800;opacity:.75;font-size:.68rem}
+  .band .nx{flex:none;display:inline-flex;align-items:center;gap:4px;opacity:.95}
+  .band .nx small{opacity:.7;font-weight:700;font-size:.68rem}
+  .band .nx .tag{padding:3px 8px;font-size:.72rem}
+  .band .vs{font-size:.66rem;padding:0 1px}
+  .band .ar{flex:none;opacity:.6}
   .scrow{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:6px 0}
   .scrow>div{text-align:center;flex:1;min-width:0}
   .stp{display:flex;align-items:center;justify-content:center;gap:4px;margin-top:8px}
@@ -192,9 +191,9 @@
   .tt tr.now td.t::after{content:" ◀いま";color:var(--lime);font-size:.72rem}
   .tt .memo{color:var(--dim);font-size:.8rem}
 
-  .maintabs{position:sticky;top:0;z-index:10;display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin:16px -6px 0;padding:8px 6px;
-    background:rgba(11,16,32,.92);backdrop-filter:blur(6px)}
-  .maintabs button{font-family:"Mochiy Pop One","Kosugi Maru",sans-serif;font-size:.66rem;line-height:1.3;color:var(--dim);background:var(--panel);
+  .topbar{position:sticky;top:0;z-index:10;margin:16px -6px 0;background:rgba(11,16,32,.94);backdrop-filter:blur(6px)}
+  .maintabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:0;padding:8px 6px}
+  .maintabs button{font-family:"Mochiy Pop One","Kosugi Maru",sans-serif;font-size:.74rem;line-height:1.3;color:var(--dim);background:var(--panel);
     border:2px solid var(--line);border-radius:12px;padding:9px 2px;cursor:pointer}
   .maintabs button[aria-current="page"]{color:#0b1020;background:var(--lime);border-color:var(--lime)}
   section[data-tab][hidden]{display:none}
@@ -238,14 +237,15 @@
     <div class="banner" id="banner"></div>
   </header>
 
-  <div class="nextband" id="nextBand" aria-live="polite"></div>
-
+  <div class="topbar" id="topbar">
+    <div class="band" id="nextBand" aria-live="polite" hidden></div>
   <nav class="maintabs" id="maintabs" aria-label="ページの切り替え">
     <button type="button" data-go="info">📍 あんない</button>
     <button type="button" data-go="time">⏱ 進行</button>
     <button type="button" data-go="taisen">⚔️ 対戦表</button>
     <button type="button" data-go="team">👥 チーム</button>
   </nav>
+  </div>
 
   <section class="card" data-tab="info" id="photoCard" hidden>
     <h2>📸 写真</h2>
@@ -577,19 +577,20 @@ function renderCount(){
   else if(now<e) el.innerHTML='<b>開催中！</b>';
   else el.textContent='おつかれさまでした！';
 }
-/* ---------- つぎの3試合の帯 ---------- */
+/* ---------- つぎの3試合の帯（タブの上に固定） ---------- */
 function renderNext(d){
   var el=document.getElementById("nextBand"); if(!el) return;
   var left=d.matches.filter(function(m){return !played(m);});
-  if(!d.matches.length){ el.innerHTML=""; return; }
-  if(!left.length){ el.innerHTML='<div class="allend">🏁 全試合おわり！おつかれさまでした</div>'; return; }
-  var any=d.matches.some(played), labs=any?["つぎ","そのつぎ","そのつぎの次"]:["最初","つぎ","そのつぎ"];
-  el.innerHTML=left.slice(0,3).map(function(m,i){
-    var no=d.matches.filter(function(x){return x.rule===m.rule;}).indexOf(m)+1;
-    return '<div class="nx'+(i===0?' first':'')+'"><div class="lab">'+(i===0?'NEXT ':'')+labs[i]+'</div>'+
-      '<div class="vs2">'+pill(d,m.home)+'<i>vs</i>'+pill(d,m.away)+'</div>'+
-      '<div class="rl">'+esc(m.rule.replace(/（仮）/,''))+' 第'+no+'試合</div></div>';
-  }).join("");
+  if(!d.matches.length){ el.hidden=true; return; }
+  if(!left.length){ el.innerHTML='<span class="now">🏁 全試合おわり！</span>'; el.hidden=false; return; }
+  var any=d.matches.some(played);
+  var no=function(m){ return d.matches.filter(function(x){return x.rule===m.rule;}).indexOf(m)+1; };
+  var vs=function(m){ return pill(d,m.home)+'<span class="vs">vs</span>'+pill(d,m.away); };
+  var f=left[0], h='<span class="now">⚔ '+(any?'つぎ':'最初')+' '+vs(f)+' <small>対戦'+(["①","②","③","④","⑤"][d.rules.map(function(r){return r.name;}).indexOf(f.rule)]||"")+' 第'+no(f)+'</small></span>';
+  [["そのつぎ",left[1]],["そのつぎの次",left[2]]].forEach(function(x){
+    if(x[1]) h+='<span class="ar">›</span><span class="nx"><small>'+x[0]+'</small>'+vs(x[1])+'</span>';
+  });
+  el.innerHTML=h; el.hidden=false;
 }
 function renderAll(d){ STATE.data=d; renderRank(d); renderRule(d); renderPlan(d); renderTeams(d); renderNext(d); renderCount(); }
 
