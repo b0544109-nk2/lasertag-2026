@@ -222,7 +222,7 @@
     <button type="button" data-go="time">⏱ 進行</button>
     <button type="button" data-go="taisen">⚔️ 対戦表</button>
     <button type="button" data-go="team">👥 チーム</button>
-    <button type="button" data-go="photo">📸 写真</button>
+    <button type="button" data-go="photo" id="tabPhoto" hidden>📸 写真</button>
   </nav>
 
   <section class="card" data-tab="info">
@@ -376,7 +376,7 @@ function canEditTeam(sym){ return ME===ADMIN_NAME||(!!ME&&ME!=="-"&&LEADER_OF[sy
 function showDlg(html){ document.getElementById("dlg").innerHTML=html; document.getElementById("ov").hidden=false; }
 function hideDlg(){ document.getElementById("ov").hidden=true; }
 function saveMe(name,msg){
-  ME=name; writeJ("lt26.me",name);
+  ME=name; writeJ("lt26.me",name); applyPhotoTab();
   msg=String(msg||"").replace(/\s+/g," ").trim().slice(0,100);
   if(name!=="-"&&msg!==(profiles()[name]||"")) postEntry("profile",name,{msg:msg});
   hideDlg(); load(true);
@@ -437,7 +437,7 @@ var PHOTO_URL=window.LT_PHOTO||"", PHOTO_IDS="";
 function thumb(id,w){ return "https://drive.google.com/thumbnail?id="+encodeURIComponent(id)+"&sz=w"+w; }
 async function loadPhotos(){
   var box=document.getElementById("photoBox"); if(!box) return;
-  if(!PHOTO_URL){ return; }
+  if(!PHOTO_URL||!photoOk()){ return; }
   try{
     var res=await fetch(PHOTO_URL+(PHOTO_URL.indexOf("?")<0?"?":"&")+"action=list&_="+Date.now(),{cache:"no-store"});
     var j=await res.json(); var list=(j&&j.files||[]).slice(0,80);
@@ -508,7 +508,17 @@ function renderAll(d){ STATE.data=d; renderRank(d); renderRule(d); renderPlan(d)
 
 /* 上のタブ。開催前は「あんない」、当日からは「対戦表」が最初に開く。#time などで直接開ける */
 var TABS=["info","time","taisen","team","photo"];
+/* 「📸 写真」は、いまのところ nk2 だけ（nk2として名前を選んでいるか、URLに ?photo を付けて一度開いたとき）。画面で隠しているだけで、鍵ではありません */
+if(LT_PARAMS.has("photo")) writeJ("lt26.photo",1);
+function photoOk(){ return ME===ADMIN_NAME||!!readJ("lt26.photo",0); }
+function applyPhotoTab(){
+  var ok=photoOk(), b=document.getElementById("tabPhoto"), nav=document.getElementById("maintabs");
+  if(b) b.hidden=!ok; if(nav) nav.style.gridTemplateColumns="repeat("+(ok?5:4)+",1fr)";
+  if(!ok&&location.hash==="#photo") showTab("info",true);
+  if(ok&&typeof loadPhotos==="function") loadPhotos();
+}
 function showTab(t,keep){
+  if(t==="photo"&&!photoOk()) t="info";
   if(TABS.indexOf(t)<0) t=Date.now()>=new Date(CONFIG.startAt).getTime()?"taisen":"info";
   document.querySelectorAll("section[data-tab]").forEach(function(s){ s.hidden=s.dataset.tab!==t; });
   document.querySelectorAll("#maintabs button").forEach(function(b){ if(b.dataset.go===t) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
@@ -516,7 +526,7 @@ function showTab(t,keep){
 }
 document.getElementById("maintabs").addEventListener("click",function(e){ var b=e.target.closest("button"); if(b){ showTab(b.dataset.go,true); } });
 window.addEventListener("hashchange",function(){ showTab(location.hash.slice(1)); });
-showTab(location.hash.slice(1));
+showTab(location.hash.slice(1)); applyPhotoTab();
 
 var LOADING=false, FAILS=0, LASTLOAD=0, RELOAD=false;
 /* 読み込み: 同時に2つ走らせない／3秒以内の再読み込みは見送る（force=trueのときだけ即実行）。
