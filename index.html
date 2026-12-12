@@ -135,6 +135,14 @@
   .reel::-webkit-scrollbar{display:none}
   .reel-track{display:flex;gap:8px;width:max-content}
   .reel img{height:240px;width:auto;border-radius:10px;display:block;cursor:pointer;background:#141b33;-webkit-user-drag:none;user-select:none}
+  .pmodes{display:flex;gap:6px;margin:0 0 10px}
+  .pmodes .ebtn[aria-pressed="true"]{background:var(--cyan);color:#0b1020;border-color:var(--cyan)}
+  .ptile{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+  .ptile img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:6px;display:block;cursor:pointer;background:#141b33}
+  .plist{display:flex;flex-direction:column;gap:14px}
+  .plist figure{margin:0}
+  .plist img{width:100%;height:auto;border-radius:12px;display:block;cursor:pointer;background:#141b33}
+  .plist figcaption{color:var(--dim);font-size:.78rem;margin-top:4px;text-align:right}
   .reel-ctl{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
   .reel-ctl .ebtn[aria-pressed="true"]{background:var(--cyan);color:#0b1020;border-color:var(--cyan)}
   .reel-count{color:var(--dim);font-size:.78rem;margin:8px 0 0;text-align:right}
@@ -222,8 +230,13 @@
     <button type="button" data-go="time">⏱ 進行</button>
     <button type="button" data-go="taisen">⚔️ 対戦表</button>
     <button type="button" data-go="team">👥 チーム</button>
-    <button type="button" data-go="photo" id="tabPhoto" hidden>📸 写真</button>
   </nav>
+
+  <section class="card" data-tab="info" id="photoCard" hidden>
+    <h2>📸 写真</h2>
+    <div class="pmodes" id="pmodes"></div>
+    <div id="photoBox" class="photobox"><p class="note">写真は、当日ここに流れます。おたのしみに！</p></div>
+  </section>
 
   <section class="card" data-tab="info">
     <span class="pic deco" style="--c:var(--pink)" aria-hidden="true"><i style="--m:url(img/i-pin.svg)"></i></span>
@@ -280,10 +293,6 @@
     <div class="tblwrap" id="teamBox"></div>
   </section>
 
-  <section class="card" data-tab="photo">
-    <h2>📸 写真</h2>
-    <div id="photoBox" class="photobox"><p class="note">写真は、当日ここに流れます。おたのしみに！</p></div>
-  </section>
 
   <div class="status" id="status"></div>
   <div class="foot">#ウィンターレーザータグ会2026<br><span class="pic ft" style="--c:var(--amber)" aria-hidden="true"><i style="--m:url(img/p-champagne.png)"></i></span><br><small>イラスト：ICOOON MONO ／ ヒューマンピクトグラム2.0</small></div>
@@ -463,25 +472,40 @@ requestAnimationFrame(reelLoop);
 /* ---------- 写真（ドライブのフォルダを30秒ごとに読んで、横に流す） ---------- */
 var PHOTO_URL=window.LT_PHOTO||"", PHOTO_IDS="";
 function thumb(id,w){ return "https://drive.google.com/thumbnail?id="+encodeURIComponent(id)+"&sz=w"+w; }
+var PHOTO_LIST=[], PHOTO_MODE=readJ("lt26.pmode","reel");
+var PMODES=[{id:"reel",n:"流れる"},{id:"tile",n:"タイル"},{id:"list",n:"一覧"}];
+function fmtT(t){ var d=new Date(t); return (d.getMonth()+1)+"/"+d.getDate()+" "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2); }
+function renderPhotos(){
+  var box=document.getElementById("photoBox"), bar=document.getElementById("pmodes"); if(!box) return;
+  if(PMODES.every(function(m){return m.id!==PHOTO_MODE;})) PHOTO_MODE="reel";
+  bar.innerHTML=PMODES.map(function(m){ return '<button type="button" class="ebtn" data-act="pmode" data-m="'+m.id+'" aria-pressed="'+(m.id===PHOTO_MODE)+'">'+m.n+'</button>'; }).join("");
+  var list=PHOTO_LIST;
+  if(!list.length){ box.innerHTML='<p class="note">写真は、当日ここに流れます。おたのしみに！</p>'; return; }
+  var img=function(f,w){ return '<img src="'+thumb(f.id,w)+'" alt="" referrerpolicy="no-referrer" draggable="false" data-id="'+esc(f.id)+'">'; };
+  if(PHOTO_MODE==="tile"){
+    box.innerHTML='<div class="ptile">'+list.map(function(f){ return img(f,400); }).join("")+'</div><p class="reel-count">'+list.length+'枚（タップで大きく）</p>';
+  }else if(PHOTO_MODE==="list"){
+    box.innerHTML='<div class="plist">'+list.map(function(f){ return '<figure>'+img(f,800)+'<figcaption>'+fmtT(f.t)+'</figcaption></figure>'; }).join("")+'</div><p class="reel-count">'+list.length+'枚（新しい順・タップで大きく）</p>';
+  }else{
+    var imgs=list.map(function(f){ return img(f,600); }).join("");
+    box.innerHTML='<div class="reel"><div class="reel-track">'+imgs+imgs+imgs+'</div></div>'+
+      '<div class="reel-ctl">'+REEL_SPEEDS.map(function(x,i){ return '<button type="button" class="ebtn" data-act="rspeed" data-i="'+i+'" aria-pressed="'+(i===REEL.speed)+'">'+x.n+'</button>'; }).join("")+
+      '<button type="button" class="ebtn" data-act="rpause" aria-pressed="'+REEL.paused+'">'+(REEL.paused?'▶ 再生':'⏸ 一時停止')+'</button></div>'+
+      '<p class="reel-count">'+list.length+'枚（ゆびで左右にスライドすると、すきな速さで動かせます）</p>';
+  }
+}
 async function loadPhotos(){
   var box=document.getElementById("photoBox"); if(!box) return;
   if(!PHOTO_URL||!photoOk()){ return; }
   try{
     var res=await fetch(PHOTO_URL+(PHOTO_URL.indexOf("?")<0?"?":"&")+"action=list&_="+Date.now(),{cache:"no-store"});
-    var j=await res.json(); var list=(j&&j.files||[]).slice(0,80);
+    var j=await res.json(); var list=(j&&j.files||[]).slice(0,60);
     var ids=list.map(function(f){return f.id;}).join(",");
-    if(ids===PHOTO_IDS) return; PHOTO_IDS=ids;
-    if(!list.length){ box.innerHTML='<p class="note">写真は、当日ここに流れます。おたのしみに！</p>'; return; }
-    list=list.slice(0,60);
-    var imgs=list.map(function(f){ return '<img src="'+thumb(f.id,600)+'" alt="" referrerpolicy="no-referrer" draggable="false" data-id="'+esc(f.id)+'">'; }).join("");
-    box.innerHTML='<div class="reel"><div class="reel-track">'+imgs+imgs+imgs+'</div></div>'+
-      '<div class="reel-ctl">'+REEL_SPEEDS.map(function(x,i){ return '<button type="button" class="ebtn" data-act="rspeed" data-i="'+i+'" aria-pressed="'+(i===REEL.speed)+'">'+x.n+'</button>'; }).join("")+
-      '<button type="button" class="ebtn" data-act="rpause" aria-pressed="'+REEL.paused+'">'+(REEL.paused?'▶ 再生':'⏸ 一時停止')+'</button></div>'+
-      '<p class="reel-count">'+list.length+'枚（ゆびで左右にスライドすると、すきな速さで動かせます）</p>';
+    if(ids===PHOTO_IDS&&PHOTO_LIST.length) return; PHOTO_IDS=ids; PHOTO_LIST=list; renderPhotos();
   }catch(e){ /* つながらなくても今の表示のまま */ }
 }
 document.addEventListener("click",function(e){
-  var im=e.target.closest&&e.target.closest(".reel img"); if(!im||REEL.moved) return;
+  var im=e.target.closest&&e.target.closest(".reel img,.ptile img,.plist img"); if(!im||REEL.moved) return;
   showDlg('<div class="photodlg"><img src="'+thumb(im.getAttribute("data-id"),1600)+'" alt="" referrerpolicy="no-referrer"></div><div class="btns"><button class="btn" data-act="close">とじる</button></div>');
 });
 if(PHOTO_URL){ loadPhotos(); setInterval(loadPhotos,30000); }
@@ -495,6 +519,7 @@ document.addEventListener("click",function(e){
   else if(act==="savemsg") saveMe(n,document.getElementById("msgIn").value);
   else if(act==="editmsg") msgDlg(n);
   else if(act==="close") hideDlg();
+  else if(act==="pmode"){ PHOTO_MODE=b.getAttribute("data-m"); writeJ("lt26.pmode",PHOTO_MODE); renderPhotos(); }
   else if(act==="rspeed"){ REEL.speed=Number(b.getAttribute("data-i")); REEL.paused=false; document.querySelectorAll("[data-act=rspeed]").forEach(function(x){ x.setAttribute("aria-pressed",String(Number(x.getAttribute("data-i"))===REEL.speed)); }); var pb=document.querySelector("[data-act=rpause]"); if(pb){ pb.setAttribute("aria-pressed","false"); pb.textContent="⏸ 一時停止"; } }
   else if(act==="rpause"){ REEL.paused=!REEL.paused; b.setAttribute("aria-pressed",String(REEL.paused)); b.textContent=REEL.paused?"▶ 再生":"⏸ 一時停止"; }
   else if(act==="mycard") personDlg(ME);
@@ -540,20 +565,18 @@ function renderCount(){
 function renderAll(d){ STATE.data=d; renderRank(d); renderRule(d); renderPlan(d); renderTeams(d); renderCount(); }
 
 /* 上のタブ。開催前は「あんない」、当日からは「対戦表」が最初に開く。#time などで直接開ける */
-var TABS=["info","time","taisen","team","photo"];
+var TABS=["info","time","taisen","team"];
 /* 「📸 写真」は、いまのところ nk2 だけ（nk2として名前を選んでいるか、URLに ?photo を付けて一度開いたとき）。画面で隠しているだけで、鍵ではありません */
 if(LT_PARAMS.has("photo")) writeJ("lt26.photo",1);
 function photoOk(){ return ME===ADMIN_NAME||!!readJ("lt26.photo",0); }
 function applyPhotoTab(){
-  var ok=photoOk(), b=document.getElementById("tabPhoto"), nav=document.getElementById("maintabs");
-  if(b) b.hidden=!ok; if(nav) nav.style.gridTemplateColumns="repeat("+(ok?5:4)+",1fr)";
-  if(!ok&&location.hash==="#photo") showTab("info",true);
-  if(ok&&typeof loadPhotos==="function") loadPhotos();
+  /* 写真のカードは「概要」タブの中。見える人（nk2 など）だけ表示する */
+  var cur=location.hash.slice(1); if(TABS.indexOf(cur)<0) cur="info"; showTab(cur);
+  if(photoOk()&&typeof loadPhotos==="function") loadPhotos();
 }
 function showTab(t,keep){
-  if(t==="photo"&&!photoOk()) t="info";
   if(TABS.indexOf(t)<0) t=Date.now()>=new Date(CONFIG.startAt).getTime()?"taisen":"info";
-  document.querySelectorAll("section[data-tab]").forEach(function(s){ s.hidden=s.dataset.tab!==t; });
+  document.querySelectorAll("section[data-tab]").forEach(function(s){ s.hidden=s.dataset.tab!==t||(s.id==="photoCard"&&!photoOk()); });
   document.querySelectorAll("#maintabs button").forEach(function(b){ if(b.dataset.go===t) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
   if(keep){ try{ history.replaceState(null,"","#"+t); }catch(e){} }
 }
