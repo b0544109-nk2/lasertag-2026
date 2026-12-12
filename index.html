@@ -245,7 +245,7 @@
   <div class="topbar" id="topbar">
     <div class="band" id="nextBand" aria-live="polite" hidden></div>
   <nav class="maintabs" id="maintabs" aria-label="ページの切り替え">
-    <button type="button" data-go="info">📍 あんない</button>
+    <button type="button" data-go="info">📍 概要</button>
     <button type="button" data-go="time">⏱ 進行</button>
     <button type="button" data-go="taisen">⚔️ 対戦表</button>
     <button type="button" data-go="team">👥 チーム</button>
@@ -511,7 +511,7 @@ function renderPhotos(){
     SLIDE.n=list.length; if(SLIDE.i>=SLIDE.n) SLIDE.i=0;
     box.innerHTML='<div class="slide" id="slideBox"><div class="slide-track" id="slideTrack">'+list.concat(list.length>1?[list[0]]:[]).map(function(f){ return '<div class="slide-item">'+img(f,1000)+'</div>'; }).join("")+'</div>'+
       '<button type="button" class="sl prev" data-act="sprev" aria-label="前の写真">‹</button><button type="button" class="sl next" data-act="snext" aria-label="次の写真">›</button></div>'+
-      '<p class="reel-count"><span id="slideNo"></span>（ゆびで左右にスライドできます）</p>';
+      '<p class="reel-count"><span id="slideNo"></span></p>';
     slideBind(); slideGo(SLIDE.i,false,true);
   }
 }
