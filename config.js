@@ -12,4 +12,4 @@ window.LT_CONFIG = {
 };
 
 /* 写真スライドショーの読み込み先（photo.gs をデプロイしたURL）。空のあいだは「おたのしみに」だけ出る */
-window.LT_PHOTO = "";
+window.LT_PHOTO = "https://script.google.com/macros/s/AKfycbwPhzZcBgeGSZCjx184VuKW5dVrpQ7zWSQzbjcqkgiAImMzGs4NAAFIrAAWhlfQhPL-/exec";
