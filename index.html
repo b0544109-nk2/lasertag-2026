@@ -145,7 +145,11 @@
   .plist figure{margin:0}
   .plist img{width:100%;height:auto;border-radius:12px;display:block;cursor:pointer;background:#141b33}
   .plist figcaption{color:var(--dim);font-size:.78rem;margin-top:4px;text-align:right}
-  .padd{margin:12px 0 0}
+  .padd{margin:14px 0 0}
+  .addbtn{display:block;text-align:center;text-decoration:none;color:#0b1020;background:linear-gradient(135deg,var(--lime),var(--cyan));border-radius:16px;padding:14px 12px;box-shadow:0 0 18px rgba(182,255,60,.35);border:2px solid rgba(255,255,255,.55)}
+  .addbtn b{display:block;font-size:1.12rem;font-weight:900}
+  .addbtn small{display:block;font-size:.72rem;font-weight:700;opacity:.8;margin-top:2px}
+  .addbtn:active{transform:scale(.98)}
   .reel-count{color:var(--dim);font-size:.78rem;margin:8px 0 0;text-align:right}
   .photodlg img{display:block;max-width:100%;max-height:70vh;margin:0 auto;border-radius:10px}
   /* つぎの3試合の帯（上に固定。結果を入れると、自動でひとつずつ進む。マラソンのしおりと同じ作り） */
@@ -252,7 +256,7 @@
     <h2>📸 写真</h2>
     <div class="pmodes" id="pmodes"></div>
     <div id="photoBox" class="photobox"><p class="note">写真は、当日ここに流れます。おたのしみに！</p></div>
-    <p class="padd"><a class="ebtn" style="display:inline-block;text-decoration:none" href="https://photos.app.goo.gl/caxJodfbgqKojpna9" target="_blank" rel="noopener noreferrer">📷 写真の追加はこちら（Googleフォト）</a></p>
+    <p class="padd"><a class="addbtn" href="https://photos.app.goo.gl/caxJodfbgqKojpna9" target="_blank" rel="noopener noreferrer"><b>📷 写真を追加する</b><small>Googleフォトの共有アルバムが開きます。入れた写真は、数分でここに出ます</small></a></p>
   </section>
 
   <section class="card" data-tab="info">
@@ -460,10 +464,17 @@ function scDlg(key,keep){
 function scPost(body){ if(!canScore()||!SC.key) return; postEntry("score",SC.key,body); hideDlg(); load(true); }
 /* 写真のスライド: 1枚ずつ大きく出して、4秒ごとに自動で横にすべって次へ。ゆびでも切り替えられる */
 var SLIDE={i:0,n:0,hold:0,moved:false,down:false,x0:0};
-function slideGo(k,user){
-  var tr=document.getElementById("slideTrack"); if(!tr||!SLIDE.n) return;
-  SLIDE.i=((k%SLIDE.n)+SLIDE.n)%SLIDE.n; tr.style.transform="translateX(-"+(SLIDE.i*100)+"%)";
-  var c=document.getElementById("slideNo"); if(c) c.textContent=(SLIDE.i+1)+" / "+SLIDE.n;
+function slideGo(k,user,instant){
+  var tr=document.getElementById("slideTrack"), n=SLIDE.n; if(!tr||!n) return;
+  var at=function(idx,anim){ tr.style.transition=anim?"":"none"; tr.style.transform="translateX(-"+(idx*100)+"%)"; if(!anim) void tr.offsetWidth; };
+  SLIDE.tok=(SLIDE.tok||0)+1; var tok=SLIDE.tok;
+  if(k>=n&&n>1){                               // 最後 → 最初: 先頭の写真のコピーまで、同じ向きにすべってから、そっと最初に戻す
+    at(n,true); setTimeout(function(){ if(SLIDE.tok===tok) at(0,false); },560); k=0;
+  }else if(k<0&&n>1){                          // 最初 → 最後: コピーの位置にそっと移ってから、同じ向きにすべる
+    at(n,false); k=n-1; at(k,true);
+  }else{ k=Math.max(0,Math.min(n-1,k)); at(k,!instant); }
+  SLIDE.i=k;
+  var c=document.getElementById("slideNo"); if(c) c.textContent=(SLIDE.i+1)+" / "+n;
   if(user) SLIDE.hold=Date.now()+8000;   // さわったあとは、8秒は自動で進めない
 }
 setInterval(function(){
@@ -498,10 +509,10 @@ function renderPhotos(){
     box.innerHTML='<div class="plist">'+list.map(function(f){ return '<figure>'+img(f,800)+'<figcaption>'+fmtT(f.t)+'</figcaption></figure>'; }).join("")+'</div><p class="reel-count">'+list.length+'枚（新しい順・タップで大きく）</p>';
   }else{
     SLIDE.n=list.length; if(SLIDE.i>=SLIDE.n) SLIDE.i=0;
-    box.innerHTML='<div class="slide" id="slideBox"><div class="slide-track" id="slideTrack">'+list.map(function(f){ return '<div class="slide-item">'+img(f,1000)+'</div>'; }).join("")+'</div>'+
+    box.innerHTML='<div class="slide" id="slideBox"><div class="slide-track" id="slideTrack">'+list.concat(list.length>1?[list[0]]:[]).map(function(f){ return '<div class="slide-item">'+img(f,1000)+'</div>'; }).join("")+'</div>'+
       '<button type="button" class="sl prev" data-act="sprev" aria-label="前の写真">‹</button><button type="button" class="sl next" data-act="snext" aria-label="次の写真">›</button></div>'+
       '<p class="reel-count"><span id="slideNo"></span>（ゆびで左右にスライドできます）</p>';
-    slideBind(); document.getElementById("slideTrack").style.transition="none"; slideGo(SLIDE.i); void document.getElementById("slideTrack").offsetWidth; document.getElementById("slideTrack").style.transition="";
+    slideBind(); slideGo(SLIDE.i,false,true);
   }
 }
 async function loadPhotos(){
