@@ -457,7 +457,12 @@ function renderTeams(d){
 }
 function renderCount(){
   var el=document.getElementById("count"), now=Date.now(), s=new Date(CONFIG.startAt).getTime(), e=new Date(CONFIG.endAt).getTime();
-  if(now<s){ var days=Math.ceil((s-now)/86400000); el.innerHTML=days>1?'あと <b>'+days+'</b> 日':'<b>いよいよ明日〜今日！</b>'; }
+  if(now<s){
+    /* 日本時間の「日付」で数える（時刻ではなく、何日前か） */
+    var jst=function(d){ return new Date(d.toLocaleDateString("sv-SE",{timeZone:"Asia/Tokyo"})+"T00:00:00Z").getTime(); };
+    var days=Math.round((jst(new Date(s))-jst(new Date(now)))/86400000);
+    el.innerHTML=days>1?'あと <b>'+days+'</b> 日':(days===1?'<b>いよいよ明日！</b>':'<b>いよいよ今日！</b>');
+  }
   else if(now<e) el.innerHTML='<b>開催中！</b>';
   else el.textContent='おつかれさまでした！';
 }
