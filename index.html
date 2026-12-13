@@ -614,12 +614,13 @@ function rankOfTeam(d,sym){ var st=standings(d,d.matches), me=st.filter(function
   var better=st.filter(function(x){return x.pts>me.pts||(x.pts===me.pts&&x.w>me.w);}).length; return {rank:better+1,s:me,st:st}; }
 function teamLabel(d,sym){ var t=team(d,sym); return sym+(t.name?"："+t.name:""); }
 function ruleStat(d,sym){ return d.rules.map(function(r){ var ms=d.matches.filter(function(m){return m.rule===r.name;}); var s=standings(d,ms).filter(function(x){return x.sym===sym;})[0]||{w:0,d:0,l:0,pts:0};
-  return {name:r.name.replace(/（仮）/,""),w:s.w,d:s.d,l:s.l,pts:s.pts,played:ms.some(played)}; }); }
+  var all=standings(d,ms), rank=1+all.filter(function(x){return x.pts>s.pts||(x.pts===s.pts&&x.w>s.w);}).length;
+  return {name:r.name.replace(/（仮）/,""),w:s.w,d:s.d,l:s.l,pts:s.pts,rank:rank,played:ms.some(played)}; }); }
 function rrect(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
 function resultText(d,sym){
   var q=rankOfTeam(d,sym), s=q.s; if(!s) return "";
   var medal=q.rank<=3?["🥇","🥈","🥉"][q.rank-1]:"", cn=COLNAME[team(d,sym).color]||"";
-  return "【#ウィンターレーザータグ会2026】\nチーム"+teamLabel(d,sym)+(cn?"（"+cn+"）":"")+" は "+q.rank+"位！"+medal+"\n"+"勝点"+s.pts+" 🔫\nhttps://b0544109-nk2.github.io/lasertag-2026/";
+  return "【#ウィンターレーザータグ会2026】\nチーム"+teamLabel(d,sym)+(cn?"（"+cn+"）":"")+" は "+q.rank+"位！"+medal+" 🔫\nhttps://b0544109-nk2.github.io/lasertag-2026/";
 }
 async function buildResultCard(d,sym){
   var W=1080,H=1350,cv=document.createElement("canvas"); cv.width=W; cv.height=H; var c=cv.getContext("2d");
@@ -640,28 +641,27 @@ async function buildResultCard(d,sym){
   rrect(c,W/2-pw/2,204,pw,78,39); c.fillStyle=col; c.fill(); c.fillStyle=tx; c.textBaseline="middle"; c.fillText(lbl,W/2,244); c.textBaseline="alphabetic";
   // 順位
   var medal=q.rank<=3?["🥇","🥈","🥉"][q.rank-1]:"";
-  c.fillStyle="#fff"; c.font='128px '+F; var rt=q.rank+"位", rw=c.measureText(rt).width; c.fillText(rt,W/2+(medal?44:0),410);
-  if(medal){ c.font='84px '+F; c.fillText(medal,W/2+44-rw/2-58,396); }
-  c.fillStyle="#9fb0e6"; c.font='30px '+F; c.fillText("全"+q.st.length+"チーム中",W/2,456);
-  c.fillStyle="#ffc928"; c.font='56px '+F; c.fillText("勝点 "+s.pts,W/2,556);
+  c.fillStyle="#fff"; c.font='140px '+F; var rt=q.rank+"位", rw=c.measureText(rt).width; c.fillText(rt,W/2+(medal?48:0),436);
+  if(medal){ c.font='92px '+F; c.fillText(medal,W/2+48-rw/2-64,420); }
+  c.fillStyle="#9fb0e6"; c.font='32px '+F; c.fillText("全"+q.st.length+"チーム中",W/2,488);
   // メンバーのアイコン（丸・1列）
-  var n=names.length, R=62, gap=Math.min(150,(W-200)/Math.max(1,n)), x0=W/2-gap*(n-1)/2, cy=700;
+  var n=names.length, R=64, gap=Math.min(150,(W-200)/Math.max(1,n)), x0=W/2-gap*(n-1)/2, cy=610;
   names.forEach(function(nm,i){ var cx=x0+i*gap, im=imgs[HANDLES[nm]];
     c.save(); c.beginPath(); c.arc(cx,cy,R,0,Math.PI*2); c.closePath(); c.clip();
     if(im){ c.drawImage(im,cx-R,cy-R,R*2,R*2); } else { c.fillStyle=col; c.fillRect(cx-R,cy-R,R*2,R*2); c.fillStyle=tx; c.font='48px '+F; c.textBaseline="middle"; c.fillText(Array.from(nm)[0]||"?",cx,cy+2); c.textBaseline="alphabetic"; }
     c.restore(); c.lineWidth=6; c.strokeStyle=col; c.beginPath(); c.arc(cx,cy,R,0,Math.PI*2); c.stroke();
   });
   // ルールごと
-  c.textAlign="left"; var y=850; var rs=ruleStat(d,sym);
-  rs.forEach(function(r){ rrect(c,110,y-38,W-220,54,18); c.fillStyle="rgba(255,255,255,.08)"; c.fill();
-    c.fillStyle="#fff"; c.font='30px '+F; c.fillText(r.name,140,y); c.textAlign="right"; c.fillStyle=r.played?"#fff":"#6b7399"; c.fillText(r.played?(r.pts+"点"):"—",W-140,y); c.textAlign="left"; y+=62; });
+  c.textAlign="left"; var y=768; var rs=ruleStat(d,sym);
+  rs.forEach(function(r){ rrect(c,110,y-40,W-220,58,18); c.fillStyle="rgba(255,255,255,.08)"; c.fill();
+    c.fillStyle="#fff"; c.font='32px '+F; c.fillText(r.name,140,y); c.textAlign="right"; c.fillStyle=r.played?"#fff":"#6b7399"; c.fillText(r.played?(r.rank+"位"):"—",W-140,y); c.textAlign="left"; y+=70; });
   // 順位表
-  y+=4; c.fillStyle="#35e0ff"; c.font='30px '+F; c.textAlign="center"; c.fillText("総合順位",W/2,y); y+=8;
-  q.st.forEach(function(t,i){ var yy=y+i*54+32; var me=t.sym===sym;
-    if(me){ rrect(c,110,yy-27,W-220,50,16); c.fillStyle="rgba(182,255,60,.18)"; c.fill(); }
-    c.textAlign="center"; c.fillStyle="#fff"; c.font='28px '+F; var rk=1+q.st.filter(function(z){return z.pts>t.pts||(z.pts===t.pts&&z.w>t.w);}).length; c.fillText(rk<=3?["🥇","🥈","🥉"][rk-1]:String(rk),160,yy+4);
-    var tc=team(d,t.sym), lb=teamLabel(d,t.sym); c.font='24px '+F; var w=Math.min(430,c.measureText(lb).width+30); rrect(c,208,yy-20,w,38,19); c.fillStyle=tc.color; c.fill(); c.fillStyle=textOn(tc.color); c.textAlign="left"; c.fillText(lb,208+15,yy+5);
-    c.textAlign="right"; c.fillStyle="#fff"; c.font='26px '+F; c.fillStyle="#ffc928"; c.fillText(t.pts+"点",W-140,yy+5); });
+  y+=12; c.fillStyle="#35e0ff"; c.font='32px '+F; c.textAlign="center"; c.fillText("総合順位",W/2,y); y+=10;
+  q.st.forEach(function(t,i){ var yy=y+i*62+36; var me=t.sym===sym;
+    if(me){ rrect(c,110,yy-29,W-220,54,18); c.fillStyle="rgba(182,255,60,.18)"; c.fill(); }
+    c.textAlign="center"; c.fillStyle="#fff"; c.font='30px '+F; var rk=1+q.st.filter(function(z){return z.pts>t.pts||(z.pts===t.pts&&z.w>t.w);}).length; c.fillText(rk<=3?["🥇","🥈","🥉"][rk-1]:String(rk),160,yy+4);
+    var tc=team(d,t.sym), lb=teamLabel(d,t.sym); c.font='26px '+F; var w=Math.min(560,c.measureText(lb).width+30); rrect(c,208,yy-21,w,40,20); c.fillStyle=tc.color; c.fill(); c.fillStyle=textOn(tc.color); c.textAlign="left"; c.fillText(lb,208+15,yy+5);
+  });
   c.textAlign="center"; c.fillStyle="#9fb0e6"; c.font='26px '+F; c.fillText("2026.12.13  ブレイブポイント台場店",W/2,1284);
   return cv.toDataURL("image/png");
 }
