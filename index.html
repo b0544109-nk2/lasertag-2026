@@ -532,6 +532,7 @@ function slideGo(k,user,instant){
     at(n,false); k=n-1; at(k,true);
   }else{ k=Math.max(0,Math.min(n-1,k)); at(k,!instant); }
   SLIDE.i=k;
+  var ims=tr.querySelectorAll("img"); [k+1,k+2].forEach(function(j){ var im=ims[j%ims.length]; if(im&&im.loading==="lazy") im.loading="eager"; });   // つぎの写真を先に読んでおく
   var c=document.getElementById("slideNo"); if(c) c.textContent=(SLIDE.i+1)+" / "+n;
   if(user) SLIDE.hold=Date.now()+8000;   // さわったあとは、8秒は自動で進めない
 }
@@ -577,7 +578,7 @@ function renderPhotos(){
   bar.innerHTML=PMODES.map(function(m){ return '<button type="button" class="ebtn" data-act="pmode" data-m="'+m.id+'" aria-pressed="'+(m.id===PHOTO_MODE)+'">'+m.n+'</button>'; }).join("");
   var list=PHOTO_LIST;
   if(!list.length){ box.innerHTML='<p class="note">写真は、当日ここに流れます。おたのしみに！</p>'; return; }
-  var img=function(f,w){ return '<img src="'+thumb(f.id,w)+'" alt="" referrerpolicy="no-referrer" draggable="false" data-id="'+esc(f.id)+'">'; };
+  var img=function(f,w,eager){ return '<img src="'+thumb(f.id,w)+'" alt=""'+(eager?'':' loading="lazy"')+' referrerpolicy="no-referrer" draggable="false" data-id="'+esc(f.id)+'">'; };   // 枚数が多いので、見える近くだけ読む
   if(PHOTO_MODE==="tile"){
     box.innerHTML='<div class="ptile">'+list.map(function(f){ return img(f,400); }).join("")+'</div><p class="reel-count">'+list.length+'枚（タップで大きく）</p>';
   }else if(PHOTO_MODE==="list"){
@@ -585,7 +586,7 @@ function renderPhotos(){
   }else{
     list=slideOrder(list);   // スライドは、ランダムな順番（新しく届いた写真は先頭に）
     SLIDE.n=list.length; if(SLIDE.i>=SLIDE.n) SLIDE.i=0;
-    box.innerHTML='<div class="slide" id="slideBox"><div class="slide-track" id="slideTrack">'+list.concat(list.length>1?[list[0]]:[]).map(function(f){ return '<div class="slide-item">'+img(f,1000)+'</div>'; }).join("")+'</div>'+
+    box.innerHTML='<div class="slide" id="slideBox"><div class="slide-track" id="slideTrack">'+list.concat(list.length>1?[list[0]]:[]).map(function(f,k){ return '<div class="slide-item">'+img(f,1000,k<2||k===list.length)+'</div>'; }).join("")+'</div>'+
       '<button type="button" class="sl prev" data-act="sprev" aria-label="前の写真">‹</button><button type="button" class="sl next" data-act="snext" aria-label="次の写真">›</button></div>'+
       '<p class="reel-count"><span id="slideNo"></span></p>';
     slideBind(); slideGo(SLIDE.i,false,true);
@@ -596,7 +597,7 @@ async function loadPhotos(){
   if(!PHOTO_URL||!photoOk()){ return; }
   try{
     var res=await fetch(PHOTO_URL+(PHOTO_URL.indexOf("?")<0?"?":"&")+"action=list&_="+Date.now(),{cache:"no-store"});
-    var j=await res.json(); var list=(j&&j.files||[]).slice(0,60);
+    var j=await res.json(); var list=(j&&j.files||[]);   // 上限なし（ドライブ側が返すぶん全部）
     var ids=list.map(function(f){return f.id;}).join(",");
     if(ids===PHOTO_IDS&&PHOTO_LIST.length) return; if(PHOTO_IDS&&Date.now()>=SLIDE.hold) SLIDE.i=0; PHOTO_IDS=ids; PHOTO_LIST=list; renderPhotos();
   }catch(e){ /* つながらなくても今の表示のまま */ }
