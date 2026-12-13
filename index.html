@@ -685,7 +685,7 @@ function renderResult(d){
     (RES.url&&RES.key===key?'<img class="rs-img" src="'+RES.url+'" alt="成績カード">':'<p class="note">カードを作っています…</p>')+
     '<div class="rs-btns"><a class="rb" id="rsDl" download="lasertag-2026-result-'+esc(RES.team)+'.png" href="'+(RES.key===key?RES.url:'#')+'">画像を保存</a>'+
     '<button type="button" class="rb" data-act="rshare">LINEなどで送る</button><button type="button" class="rb x" data-act="rx">𝕏 に投稿</button></div>'+
-    '<p class="rs-note">「𝕏 に投稿」は、カードを保存してから𝕏の投稿画面を開くので、投稿画面で画像を添付してね。保存できないときは、画像を長押しして保存してね。</p>';
+    '<p class="rs-note">保存できないときは、画像を長押しして保存してね。</p>';
   if(RES.key!==key&&!RES.busy){ RES.busy=true; var k=key, sym=RES.team;
     buildResultCard(d,sym).then(function(u){ RES.busy=false; RES.url=u; RES.key=k; if(STATE.data) renderResult(STATE.data); }).catch(function(){ RES.busy=false; }); }
   if(CURTAB) showTab(CURTAB);
@@ -703,7 +703,13 @@ document.addEventListener("click",function(e){
   else if(act==="prot"){ var pid=b.getAttribute("data-id"), nr=((photoRot(pid)+Number(b.getAttribute("data-d")))%360+360)%360;
     if(canRotate()&&STATE.data){ postEntry("rot",pid,{r:nr}); STATE.data.rots[pid]=nr; photoDlg(pid); ROTSIG=""; renderPhotos(); } }
   else if(act==="rteam"){ RES.team=b.getAttribute("data-s"); renderResult(STATE.data); }
-  else if(act==="rx"){ var d0=STATE.data; if(RES.url){ var a0=document.getElementById("rsDl"); if(a0&&a0.getAttribute("href")!=="#") a0.click(); } window.open("https://twitter.com/intent/tweet?text="+encodeURIComponent(resultText(d0,RES.team)),"_blank","noopener"); }
+  else if(act==="rx"){   // 𝕏へ行く前に、画像を保存してもらう案内を出す
+    if(!RES.url) return;
+    showDlg('<h3>𝕏 に投稿する前に</h3><p class="sub">① 下の「画像を保存」で、成績カードを保存してね（保存できないときは、画像を長押しして保存）。<br>② 「𝕏 を開く」を押して、投稿画面で、保存した画像を添付してね。</p>'+
+      '<img class="rs-img" src="'+RES.url+'" alt="成績カード">'+
+      '<div class="btns"><a class="btn" href="'+RES.url+'" download="lasertag-2026-result-'+esc(RES.team)+'.png">① 画像を保存</a><button class="btn pri" data-act="rxgo">② 𝕏 を開く</button></div>'+
+      '<div class="btns"><button class="btn" data-act="close">とじる</button></div>'); }
+  else if(act==="rxgo"){ hideDlg(); window.open("https://twitter.com/intent/tweet?text="+encodeURIComponent(resultText(STATE.data,RES.team)),"_blank","noopener"); }
   else if(act==="rshare"){ if(!RES.url) return; fetch(RES.url).then(function(r){return r.blob();}).then(function(bl){ var f=new File([bl],"lasertag-2026-result-"+RES.team+".png",{type:"image/png"}); if(navigator.canShare&&navigator.canShare({files:[f]})) navigator.share({files:[f],text:resultText(STATE.data,RES.team)}).catch(function(){}); else { var a1=document.getElementById("rsDl"); if(a1) a1.click(); } }); }
   else if(act==="pmode"){ PHOTO_MODE=b.getAttribute("data-m"); writeJ("lt26.pmode",PHOTO_MODE); renderPhotos(); }
   else if(act==="sprev") slideGo(SLIDE.i-1,true);
