@@ -128,7 +128,6 @@
   .cnt{font-size:.72rem;color:var(--dim);text-align:right;margin-top:2px}
   .dlg a.btn{display:block;text-align:center;text-decoration:none;color:inherit;box-sizing:border-box}
   .dlg a.btn.pri{color:#0b1020}
-  .payimg{display:block;width:100%;max-width:340px;height:auto;border-radius:12px;margin:10px 0 8px}
   /* 写真（自動で横に流れるスライドショー） */
   .photobox{overflow:hidden}
   .slide{position:relative;overflow:hidden;border-radius:12px;background:#0a0f1f;touch-action:pan-y;user-select:none}
@@ -282,10 +281,6 @@
       <dt>場所</dt><dd><span class="big">ブレイブポイント台場店</span>（貸切）<br><a href="https://www.google.com/maps/search/?api=1&query=%E3%83%96%E3%83%AC%E3%82%A4%E3%83%96%E3%83%9D%E3%82%A4%E3%83%B3%E3%83%88%E5%8F%B0%E5%A0%B4%E5%BA%97" target="_blank" rel="noopener">地図をひらく</a></dd>
       <dt>参加費</dt><dd>8,950円</dd>
       <dt>打ち上げっ</dt><dd><span class="pic inl" style="--c:var(--amber)" aria-hidden="true"><i style="--m:url(img/i-kanpai.svg)"></i></span>19:30〜 <a href="https://tabelog.com/tokyo/A1313/A131306/13073225/" target="_blank" rel="noopener">笑笑 お台場海浜公園駅前店</a>（台場フロンティアビル2F）<br>料理8品＋3時間飲み放題のコース 4,000円</dd>
-      <dt>お支払い</dt><dd><span class="big">合計 12,950円</span>（参加費 8,950円＋打ち上げ 4,000円）<br>PayPay ID：nk2della ／ QRの有効期限 12/20 22:20まで
-        <img class="payimg" src="img/paypay.jpg" alt="PayPayのQRコード" loading="lazy">
-        <a class="ebtn" style="display:inline-block;text-decoration:none" href="img/paypay.jpg" download="paypay-qr.jpg">画像を保存</a>
-        <span style="display:block;margin-top:4px;font-size:.8rem;color:var(--dim)">保存できないときは、画像を長押ししてください。</span></dd>
     </dl>
   </section>
 
@@ -687,9 +682,9 @@ function renderAll(d){ STATE.data=d; renderRank(d); renderRule(d); renderPlan(d)
 
 /* 上のタブ。開催前は「あんない」、当日からは「対戦表」が最初に開く。#time などで直接開ける */
 var TABS=["info","time","taisen","team"];
-/* 「📸 写真」は、いまのところ nk2 だけ（nk2として名前を選んでいるか、URLに ?photo を付けて一度開いたとき）。画面で隠しているだけで、鍵ではありません */
+/* 写真のカードは、みんなに見える */
 if(LT_PARAMS.has("photo")) writeJ("lt26.photo",1);
-function photoOk(){ return ME===ADMIN_NAME||!!readJ("lt26.photo",0); }
+function photoOk(){ return true; }   // 写真はみんなに公開（当日）
 function applyPhotoTab(){
   /* 写真のカードは「概要」タブの中。見える人（nk2 など）だけ表示する */
   var cur=location.hash.slice(1); if(TABS.indexOf(cur)<0) cur="info"; showTab(cur);
