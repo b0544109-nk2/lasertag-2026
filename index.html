@@ -167,6 +167,12 @@
   .reel-count{color:var(--dim);font-size:.78rem;margin:8px 0 0;text-align:right}
   .photodlg img{display:block;max-width:100%;max-height:70vh;margin:0 auto;border-radius:10px}
   /* つぎの3試合の帯（上に固定。結果を入れると、自動でひとつずつ進む。マラソンのしおりと同じ作り） */
+  .bandrow{display:flex;align-items:stretch;background:#1a2447;border-bottom:1px solid var(--line)}
+  .bandrow .band{flex:1 1 auto;min-width:0;border-bottom:0}
+  .xpost{flex:none;display:inline-flex;align-items:center;gap:5px;margin:5px 8px 5px 2px;padding:0 12px;border-radius:999px;background:#000;color:#fff;text-decoration:none;font-weight:900;font-size:.78rem;border:1px solid #555}
+  .xpost svg{width:15px;height:15px;fill:#fff}
+  .xpost:active{transform:scale(.97)}
+  @media (max-width:430px){.xpost span{display:none}.xpost{padding:0 11px}}
   .band{display:flex;align-items:center;gap:6px;padding:6px 8px;overflow-x:auto;white-space:nowrap;background:#1a2447;border-bottom:1px solid var(--line);font-weight:900;font-size:.78rem;line-height:1.3;scrollbar-width:none}
   .band::-webkit-scrollbar{display:none}
   .band[hidden]{display:none}
@@ -257,7 +263,10 @@
   </header>
 
   <div class="topbar" id="topbar">
-    <div class="band" id="nextBand" aria-live="polite" hidden></div>
+    <div class="bandrow">
+      <div class="band" id="nextBand" aria-live="polite" hidden></div>
+      <a class="xpost" id="xPost" href="#" target="_blank" rel="noopener" aria-label="Xに投稿（#ウィンターレーザータグ会2026）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg><span>ポスト</span></a>
+    </div>
   <nav class="maintabs" id="maintabs" aria-label="ページの切り替え">
     <button type="button" data-go="info">📍 概要</button>
     <button type="button" data-go="time">⏱ 進行</button>
@@ -658,6 +667,23 @@ function renderCount(){
   /* カウントダウン（いよいよ今日！など）は、表示しない */
   var el=document.getElementById("count"); if(el){ el.textContent=""; el.style.display="none"; }
 }
+/* ---------- Xへの投稿リンク（#マダミス好きクルーズ2026 のしおりと同じ作り。文面はハッシュタグだけ） ---------- */
+(function(){
+  var TEXT="#ウィンターレーザータグ会2026";
+  var WEB="https://x.com/intent/post?text="+encodeURIComponent(TEXT);
+  var a=document.getElementById("xPost"); if(!a) return; a.href=WEB;
+  var ua=navigator.userAgent, isIOS=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  if(!isIOS||new URLSearchParams(location.search).has("web")) return;
+  var standalone=false; try{ standalone=navigator.standalone===true||window.matchMedia("(display-mode: standalone)").matches; }catch(e){}
+  if(standalone){ a.removeAttribute("target"); a.removeAttribute("rel"); }   // ホーム画面のアプリでは、別タブにしない
+  a.addEventListener("click",function(e){
+    e.preventDefault();   // Xアプリを直接呼ぶ。入っていなければ、1.5秒後にウェブの投稿画面へ
+    var gone=false, watch=function(){ if(document.hidden) gone=true; };
+    document.addEventListener("visibilitychange",watch);
+    setTimeout(function(){ document.removeEventListener("visibilitychange",watch); if(!gone) location.href=WEB; },1500);
+    location.href="twitter://post?message="+encodeURIComponent(TEXT);
+  });
+})();
 /* ---------- つぎの3試合の帯（タブの上に固定） ---------- */
 function renderNext(d){
   var el=document.getElementById("nextBand"); if(!el) return;
