@@ -655,15 +655,8 @@ function renderTeams(d){
   document.getElementById("teamBox").innerHTML=h;
 }
 function renderCount(){
-  var el=document.getElementById("count"), now=Date.now(), s=new Date(CONFIG.startAt).getTime(), e=new Date(CONFIG.endAt).getTime();
-  if(now<s){
-    /* 日本時間の「日付」で数える（時刻ではなく、何日前か） */
-    var jst=function(d){ return new Date(d.toLocaleDateString("sv-SE",{timeZone:"Asia/Tokyo"})+"T00:00:00Z").getTime(); };
-    var days=Math.round((jst(new Date(s))-jst(new Date(now)))/86400000);
-    el.innerHTML=days>1?'あと <b>'+days+'</b> 日':(days===1?'<b>いよいよ明日！</b>':'<b>いよいよ今日！</b>');
-  }
-  else if(now<e) el.innerHTML='<b>開催中！</b>';
-  else el.textContent='おつかれさまでした！';
+  /* カウントダウン（いよいよ今日！など）は、表示しない */
+  var el=document.getElementById("count"); if(el){ el.textContent=""; el.style.display="none"; }
 }
 /* ---------- つぎの3試合の帯（タブの上に固定） ---------- */
 function renderNext(d){
@@ -672,7 +665,7 @@ function renderNext(d){
   if(!d.matches.length){ el.hidden=true; return; }
   if(!left.length){ el.innerHTML='<span class="now">🏁 全試合おわり！</span>'; el.hidden=false; return; }
   var vs=function(m){ return pill(d,m.home)+'<span class="vs">vs</span>'+pill(d,m.away); };
-  var f=left[0], h='<span class="now">⚔ NOW '+vs(f)+'</span>';
+  var f=left[0], h='<span class="now">⚔ '+vs(f)+'</span>';
   [["NEXT",left[1]],["NEXT 2",left[2]]].forEach(function(x){
     if(x[1]) h+='<span class="ar">›</span><span class="nx"><small>'+x[0]+'</small>'+vs(x[1])+'</span>';
   });
