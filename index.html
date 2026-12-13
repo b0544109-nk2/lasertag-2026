@@ -712,7 +712,7 @@ function renderTeams(d){
       var dn=(ME===ADMIN_NAME&&profiles()[n])?' done':'', lead=n===m.lead, inner=avatarHtml(n,tc)+'<span class="mm-n">'+esc(n)+'</span>'+(lead?'<span class="mm-l">LEADER</span>':'');
       return canSee(n)?'<button class="mm mname'+dn+'" data-n="'+esc(n)+'">'+inner+'</button>':'<span class="mm off'+dn+'">'+inner+'</span>';
     };
-    var btn=canEditTeam(t.sym)&&EDITING!==t.sym?'<button class="ebtn tm-edit" data-act="tedit" data-s="'+esc(t.sym)+'">✏️ 名前</button>':'';
+    var btn=canEditTeam(t.sym)&&EDITING!==t.sym?'<button class="ebtn tm-edit" data-act="tedit" data-s="'+esc(t.sym)+'">✏️ チーム名</button>':'';
     var x='<div class="tcard" style="--tc:'+tc+'"><div class="tc-head" style="background:'+tc+';color:'+textOn(tc)+'"><b class="tc-sym">'+esc(t.sym)+'</b><span class="tc-name">'+esc(t.name||"")+'</span>'+btn+'</div>'+
       (names.length?'<div class="tc-row">'+names.map(face).join("")+'</div>':'<p class="note" style="margin:10px">チーム分けは後日おしらせ</p>')+'</div>';
     if(EDITING===t.sym) x+='<div class="tedit2"><input id="tnIn" maxlength="20" placeholder="チーム名（20文字まで）" value="'+esc(t.name||"")+'"><button class="ebtn" data-act="tsave" data-s="'+esc(t.sym)+'">保存</button><button class="ebtn" data-act="tcancel">やめる</button></div>';
