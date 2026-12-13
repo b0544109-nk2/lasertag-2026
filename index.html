@@ -655,12 +655,11 @@ async function buildResultCard(d,sym){
   c.fillStyle="#fff"; c.font='52px '+F; c.fillText(s.w+"勝  "+s.d+"分  "+s.l+"敗",W/2,530);
   c.fillStyle="#ffc928"; c.font='44px '+F; c.fillText("勝点 "+s.pts,W/2,590);
   // メンバーのアイコン（丸・1列）
-  var n=names.length, R=56, gap=Math.min(150,(W-200)/Math.max(1,n)), x0=W/2-gap*(n-1)/2, cy=676;
+  var n=names.length, R=62, gap=Math.min(150,(W-200)/Math.max(1,n)), x0=W/2-gap*(n-1)/2, cy=700;
   names.forEach(function(nm,i){ var cx=x0+i*gap, im=imgs[HANDLES[nm]];
     c.save(); c.beginPath(); c.arc(cx,cy,R,0,Math.PI*2); c.closePath(); c.clip();
     if(im){ c.drawImage(im,cx-R,cy-R,R*2,R*2); } else { c.fillStyle=col; c.fillRect(cx-R,cy-R,R*2,R*2); c.fillStyle=tx; c.font='48px '+F; c.textBaseline="middle"; c.fillText(Array.from(nm)[0]||"?",cx,cy+2); c.textBaseline="alphabetic"; }
     c.restore(); c.lineWidth=6; c.strokeStyle=col; c.beginPath(); c.arc(cx,cy,R,0,Math.PI*2); c.stroke();
-    c.fillStyle="#fff"; c.font='24px '+F; var nn=nm; while(c.measureText(nn).width>gap-8&&nn.length>1) nn=nn.slice(0,-1); c.fillText(nn===nm?nm:nn+"…",cx,cy+R+34);
     if(nm===mem.lead){ c.fillStyle="#ffc928"; c.font='18px '+F; c.fillText("LEADER",cx,cy-R-10); } });
   // ルールごと
   c.textAlign="left"; var y=850; var rs=ruleStat(d,sym);
