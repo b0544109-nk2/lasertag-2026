@@ -642,7 +642,7 @@ async function buildResultCard(d,sym){
     c.save(); c.beginPath(); c.arc(cx,cy,R,0,Math.PI*2); c.closePath(); c.clip();
     if(im){ c.drawImage(im,cx-R,cy-R,R*2,R*2); } else { c.fillStyle=col; c.fillRect(cx-R,cy-R,R*2,R*2); c.fillStyle=tx; c.font='48px '+F; c.textBaseline="middle"; c.fillText(Array.from(nm)[0]||"?",cx,cy+2); c.textBaseline="alphabetic"; }
     c.restore(); c.lineWidth=6; c.strokeStyle=col; c.beginPath(); c.arc(cx,cy,R,0,Math.PI*2); c.stroke();
-    if(nm===mem.lead){ c.fillStyle="#ffc928"; c.font='18px '+F; c.fillText("LEADER",cx,cy-R-10); } });
+  });
   // ルールごと
   c.textAlign="left"; var y=850; var rs=ruleStat(d,sym);
   rs.forEach(function(r){ rrect(c,110,y-38,W-220,54,18); c.fillStyle="rgba(255,255,255,.08)"; c.fill();
