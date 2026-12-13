@@ -619,7 +619,7 @@ function rrect(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y
 function resultText(d,sym){
   var q=rankOfTeam(d,sym), s=q.s; if(!s) return "";
   var medal=q.rank<=3?["🥇","🥈","🥉"][q.rank-1]:"", cn=COLNAME[team(d,sym).color]||"";
-  return "【#ウィンターレーザータグ会2026】\nチーム"+teamLabel(d,sym)+(cn?"（"+cn+"）":"")+" は "+q.rank+"位！"+medal+"\n"+s.w+"勝"+s.d+"分"+s.l+"敗（勝点"+s.pts+"）🔫\nhttps://b0544109-nk2.github.io/lasertag-2026/";
+  return "【#ウィンターレーザータグ会2026】\nチーム"+teamLabel(d,sym)+(cn?"（"+cn+"）":"")+" は "+q.rank+"位！"+medal+"\n"+"勝点"+s.pts+" 🔫\nhttps://b0544109-nk2.github.io/lasertag-2026/";
 }
 async function buildResultCard(d,sym){
   var W=1080,H=1350,cv=document.createElement("canvas"); cv.width=W; cv.height=H; var c=cv.getContext("2d");
@@ -643,8 +643,7 @@ async function buildResultCard(d,sym){
   c.fillStyle="#fff"; c.font='128px '+F; var rt=q.rank+"位", rw=c.measureText(rt).width; c.fillText(rt,W/2+(medal?44:0),410);
   if(medal){ c.font='84px '+F; c.fillText(medal,W/2+44-rw/2-58,396); }
   c.fillStyle="#9fb0e6"; c.font='30px '+F; c.fillText("全"+q.st.length+"チーム中",W/2,456);
-  c.fillStyle="#fff"; c.font='52px '+F; c.fillText(s.w+"勝  "+s.d+"分  "+s.l+"敗",W/2,530);
-  c.fillStyle="#ffc928"; c.font='44px '+F; c.fillText("勝点 "+s.pts,W/2,590);
+  c.fillStyle="#ffc928"; c.font='56px '+F; c.fillText("勝点 "+s.pts,W/2,556);
   // メンバーのアイコン（丸・1列）
   var n=names.length, R=62, gap=Math.min(150,(W-200)/Math.max(1,n)), x0=W/2-gap*(n-1)/2, cy=700;
   names.forEach(function(nm,i){ var cx=x0+i*gap, im=imgs[HANDLES[nm]];
@@ -655,14 +654,14 @@ async function buildResultCard(d,sym){
   // ルールごと
   c.textAlign="left"; var y=850; var rs=ruleStat(d,sym);
   rs.forEach(function(r){ rrect(c,110,y-38,W-220,54,18); c.fillStyle="rgba(255,255,255,.08)"; c.fill();
-    c.fillStyle="#fff"; c.font='30px '+F; c.fillText(r.name,140,y); c.textAlign="right"; c.fillStyle=r.played?"#fff":"#6b7399"; c.fillText(r.played?(r.w+"勝"+r.d+"分"+r.l+"敗  "+r.pts+"点"):"—",W-140,y); c.textAlign="left"; y+=62; });
+    c.fillStyle="#fff"; c.font='30px '+F; c.fillText(r.name,140,y); c.textAlign="right"; c.fillStyle=r.played?"#fff":"#6b7399"; c.fillText(r.played?(r.pts+"点"):"—",W-140,y); c.textAlign="left"; y+=62; });
   // 順位表
   y+=4; c.fillStyle="#35e0ff"; c.font='30px '+F; c.textAlign="center"; c.fillText("総合順位",W/2,y); y+=8;
   q.st.forEach(function(t,i){ var yy=y+i*54+32; var me=t.sym===sym;
     if(me){ rrect(c,110,yy-27,W-220,50,16); c.fillStyle="rgba(182,255,60,.18)"; c.fill(); }
     c.textAlign="center"; c.fillStyle="#fff"; c.font='28px '+F; var rk=1+q.st.filter(function(z){return z.pts>t.pts||(z.pts===t.pts&&z.w>t.w);}).length; c.fillText(rk<=3?["🥇","🥈","🥉"][rk-1]:String(rk),160,yy+4);
     var tc=team(d,t.sym), lb=teamLabel(d,t.sym); c.font='24px '+F; var w=Math.min(430,c.measureText(lb).width+30); rrect(c,208,yy-20,w,38,19); c.fillStyle=tc.color; c.fill(); c.fillStyle=textOn(tc.color); c.textAlign="left"; c.fillText(lb,208+15,yy+5);
-    c.textAlign="right"; c.fillStyle="#fff"; c.font='26px '+F; c.fillText(t.w+"-"+t.d+"-"+t.l,W-290,yy+5); c.fillStyle="#ffc928"; c.fillText(t.pts+"点",W-140,yy+5); });
+    c.textAlign="right"; c.fillStyle="#fff"; c.font='26px '+F; c.fillStyle="#ffc928"; c.fillText(t.pts+"点",W-140,yy+5); });
   c.textAlign="center"; c.fillStyle="#9fb0e6"; c.font='26px '+F; c.fillText("2026.12.13  ブレイブポイント台場店",W/2,1284);
   return cv.toDataURL("image/png");
 }
