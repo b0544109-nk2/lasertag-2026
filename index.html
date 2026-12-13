@@ -557,7 +557,16 @@ function avatarHtml(n,col){
 }
 /* ---------- 写真（ドライブのフォルダを30秒ごとに読む） ---------- */
 var PHOTO_URL=window.LT_PHOTO||"", PHOTO_IDS="";
-function thumb(id,w){ return "https://drive.google.com/thumbnail?id="+encodeURIComponent(id)+"&sz=w"+w; }
+/* ドライブの画像。drive.google.com/thumbnail だと横向きの写真が縦になることがあるので、向きが正しい lh3 の配信を使う */
+function photoRot(id){ return (STATE.data&&STATE.data.rots&&STATE.data.rots[id])||0; }
+function thumb(id,w){ var r=photoRot(id); return "https://lh3.googleusercontent.com/d/"+encodeURIComponent(id)+"=w"+w+(r?"-r"+r:""); }   // -r90 などで向きを直して配信
+/* 写真を回せる人: nk2 とリーダー */
+function canRotate(){ return ME===ADMIN_NAME||Object.keys(LEADER_OF).some(function(k){return LEADER_OF[k]===ME;}); }
+function photoDlg(id){
+  showDlg('<div class="photodlg"><img src="'+thumb(id,1600)+'" alt="" referrerpolicy="no-referrer"></div>'+
+    (canRotate()?'<div class="btns"><button class="btn" data-act="prot" data-id="'+esc(id)+'" data-d="-90">↺ 左に回す</button><button class="btn" data-act="prot" data-id="'+esc(id)+'" data-d="90">↻ 右に回す</button></div>':'')+
+    '<div class="btns"><button class="btn" data-act="close">とじる</button></div>');
+}
 var PHOTO_LIST=[], PHOTO_MODE=readJ("lt26.pmode","slide");   // えらんだ見せ方は、この端末におぼえておく
 if(PHOTO_MODE==="reel") PHOTO_MODE="slide";
 var PMODES=[{id:"slide",n:"スライド"},{id:"tile",n:"タイル"},{id:"list",n:"一覧"}];
@@ -604,7 +613,7 @@ async function loadPhotos(){
 }
 document.addEventListener("click",function(e){
   var im=e.target.closest&&e.target.closest(".slide img,.ptile img,.plist img"); if(!im||SLIDE.moved) return;
-  showDlg('<div class="photodlg"><img src="'+thumb(im.getAttribute("data-id"),1600)+'" alt="" referrerpolicy="no-referrer"></div><div class="btns"><button class="btn" data-act="close">とじる</button></div>');
+  photoDlg(im.getAttribute("data-id"));
 });
 if(PHOTO_URL){ loadPhotos(); setInterval(loadPhotos,30000); }
 /* ---------- 成績・シェア（全試合おわったら出る。画像を作って、保存・LINEなど・𝕏へ） ---------- */
@@ -691,6 +700,8 @@ document.addEventListener("click",function(e){
   else if(act==="savemsg") saveMe(n,document.getElementById("msgIn").value);
   else if(act==="editmsg") msgDlg(n);
   else if(act==="close") hideDlg();
+  else if(act==="prot"){ var pid=b.getAttribute("data-id"), nr=((photoRot(pid)+Number(b.getAttribute("data-d")))%360+360)%360;
+    if(canRotate()&&STATE.data){ postEntry("rot",pid,{r:nr}); STATE.data.rots[pid]=nr; photoDlg(pid); ROTSIG=""; renderPhotos(); } }
   else if(act==="rteam"){ RES.team=b.getAttribute("data-s"); renderResult(STATE.data); }
   else if(act==="rx"){ var d0=STATE.data; if(RES.url){ var a0=document.getElementById("rsDl"); if(a0&&a0.getAttribute("href")!=="#") a0.click(); } window.open("https://twitter.com/intent/tweet?text="+encodeURIComponent(resultText(d0,RES.team)),"_blank","noopener"); }
   else if(act==="rshare"){ if(!RES.url) return; fetch(RES.url).then(function(r){return r.blob();}).then(function(bl){ var f=new File([bl],"lasertag-2026-result-"+RES.team+".png",{type:"image/png"}); if(navigator.canShare&&navigator.canShare({files:[f]})) navigator.share({files:[f],text:resultText(STATE.data,RES.team)}).catch(function(){}); else { var a1=document.getElementById("rsDl"); if(a1) a1.click(); } }); }
@@ -763,7 +774,8 @@ function renderNext(d){
   });
   el.innerHTML=h; el.hidden=false;
 }
-function renderAll(d){ STATE.data=d; renderRank(d); renderRule(d); renderPlan(d); renderTeams(d); renderNext(d); renderResult(d); renderCount(); }
+var ROTSIG="";
+function renderAll(d){ STATE.data=d; var rs=JSON.stringify(d.rots||{}); if(rs!==ROTSIG){ ROTSIG=rs; if(typeof PHOTO_LIST!=="undefined"&&PHOTO_LIST.length) renderPhotos(); } renderRank(d); renderRule(d); renderPlan(d); renderTeams(d); renderNext(d); renderResult(d); renderCount(); }
 
 /* 上のタブ。開催前は「あんない」、当日からは「対戦表」が最初に開く。#time などで直接開ける */
 var TABS=["info","time","taisen","team"];
