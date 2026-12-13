@@ -380,7 +380,7 @@ function renderRank(d){
   d.rules.forEach(function(r){ h+='<th>'+esc(r.name.replace(/（仮）/,''))+'</th>'; });
   h+='<th>勝-分-負</th></tr></thead><tbody>';
   arr.forEach(function(x,i){
-    h+='<tr><td class="rank">'+(any&&i<3&&x.played?'<span class="medal">'+medals[i]+'</span>':(i+1))+'</td><td class="name">'+pill(d,x.sym,true)+'</td><td class="pts">'+x.pts+'</td>';
+    h+='<tr><td class="rank">'+(any&&x.played?'<span class="medal">'+medalOf(1+arr.filter(function(z){return z.pts>x.pts||(z.pts===x.pts&&z.w>x.w);}).length)+'</span>':(i+1))+'</td><td class="name">'+pill(d,x.sym,true)+'</td><td class="pts">'+x.pts+'</td>';
     d.rules.forEach(function(r){
       var s=standings(d,d.matches.filter(function(m){return m.rule===r.name;})).filter(function(y){return y.sym===x.sym;})[0];
       h+='<td>'+(s&&s.played?s.pts:'<span style="color:var(--line)">-</span>')+'</td>';
