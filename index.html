@@ -238,8 +238,6 @@
   .tt td{white-space:normal;text-align:left}
   .tt td.t{white-space:nowrap;color:var(--cyan);font-weight:800;width:4.2em}
   .tt tr.sec td{background:var(--panel2);font-weight:800}
-  .tt tr.now td{background:rgba(182,255,60,.14)}
-  .tt tr.now td.t::after{content:" ◀いま";color:var(--lime);font-size:.72rem}
   .tt .memo{color:var(--dim);font-size:.8rem}
 
   .topbar{position:sticky;top:0;z-index:10;margin:16px -6px 0;background:rgba(11,16,32,.94);backdrop-filter:blur(6px)}
@@ -453,7 +451,7 @@ function renderPlan(d){
         }).join("")+'</div>';
       }
     }
-    return '<tr class="'+(sec?'sec ':'')+(i===cur?'now':'')+'"><td class="t">'+esc(p.time)+'</td><td>'+esc(p.what)+(p.memo?'<div class="memo">'+esc(p.memo)+'</div>':'')+order+'</td></tr>';
+    return '<tr class="'+(sec?'sec':'')+'"><td class="t">'+esc(p.time)+'</td><td>'+esc(p.what)+(p.memo?'<div class="memo">'+esc(p.memo)+'</div>':'')+order+'</td></tr>';
   }).join("");
 }
 /* ---------- 自分の名前（はじめて開いたときに選ぶ）と、名前を押したときのカード ---------- */
