@@ -632,7 +632,7 @@ function rrect(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y
 function resultText(d,sym){
   var q=rankOfTeam(d,sym), s=q.s; if(!s) return "";
   var medal=medalOf(q.rank), cn=COLNAME[team(d,sym).color]||"";
-  return "【#ウィンターレーザータグ会2026】\nチーム"+teamLabel(d,sym)+(cn?"（"+cn+"）":"")+" は "+q.rank+"位！"+medal+" 🔫\nhttps://b0544109-nk2.github.io/lasertag-2026/";
+  return "【#ウィンターレーザータグ会2026】\nチーム"+teamLabel(d,sym)+(cn?"（"+cn+"）":"")+" は "+q.rank+"位！"+medal+" 🔫";
 }
 async function buildResultCard(d,sym){
   var W=1080,H=1080,cv=document.createElement("canvas"); cv.width=W; cv.height=H; var c=cv.getContext("2d");
