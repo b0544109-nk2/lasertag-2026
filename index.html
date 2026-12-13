@@ -561,6 +561,16 @@ var PHOTO_LIST=[], PHOTO_MODE=readJ("lt26.pmode","slide");   // えらんだ見�
 if(PHOTO_MODE==="reel") PHOTO_MODE="slide";
 var PMODES=[{id:"slide",n:"スライド"},{id:"tile",n:"タイル"},{id:"list",n:"一覧"}];
 function fmtT(t){ var d=new Date(t); return (d.getMonth()+1)+"/"+d.getDate()+" "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2); }
+/* スライドの順番: 最初はシャッフル。写真が増えたら、新しい写真だけ先頭に入れて、あとは今の順番のまま */
+var SLIDE_ORDER=[];
+function shuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)), t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function slideOrder(list){
+  var byId={}; list.forEach(function(f){ byId[f.id]=f; });
+  var kept=SLIDE_ORDER.filter(function(id){ return byId[id]; });
+  var fresh=list.map(function(f){return f.id;}).filter(function(id){ return kept.indexOf(id)<0; });
+  SLIDE_ORDER=(SLIDE_ORDER.length?shuffle(fresh).concat(kept):shuffle(fresh));
+  return SLIDE_ORDER.map(function(id){ return byId[id]; });
+}
 function renderPhotos(){
   var box=document.getElementById("photoBox"), bar=document.getElementById("pmodes"); if(!box) return;
   if(PMODES.every(function(m){return m.id!==PHOTO_MODE;})) PHOTO_MODE="slide";
@@ -573,6 +583,7 @@ function renderPhotos(){
   }else if(PHOTO_MODE==="list"){
     box.innerHTML='<div class="plist">'+list.map(function(f){ return '<figure>'+img(f,800)+'<figcaption>'+fmtT(f.t)+'</figcaption></figure>'; }).join("")+'</div><p class="reel-count">'+list.length+'枚（新しい順・タップで大きく）</p>';
   }else{
+    list=slideOrder(list);   // スライドは、ランダムな順番（新しく届いた写真は先頭に）
     SLIDE.n=list.length; if(SLIDE.i>=SLIDE.n) SLIDE.i=0;
     box.innerHTML='<div class="slide" id="slideBox"><div class="slide-track" id="slideTrack">'+list.concat(list.length>1?[list[0]]:[]).map(function(f){ return '<div class="slide-item">'+img(f,1000)+'</div>'; }).join("")+'</div>'+
       '<button type="button" class="sl prev" data-act="sprev" aria-label="前の写真">‹</button><button type="button" class="sl next" data-act="snext" aria-label="次の写真">›</button></div>'+
